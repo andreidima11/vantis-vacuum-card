@@ -1,20 +1,46 @@
 # Vantis Vacuum Card
 
-![Version](https://img.shields.io/badge/version-0.7.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+[![Release](https://img.shields.io/badge/release-v0.7.1-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-custom_repository-41bdf5)](#installation)
 
-Control one or more robot vacuums from a single Home Assistant dashboard card. Swipe between robots, check cleaning progress or open the map without leaving the dashboard.
+A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
-![Vantis Vacuum Card — illustrative preview](assets/preview.svg)
+![Downstairs vacuum cleaning with progress at 68 percent and the compact docked view with the last clean time](assets/robot.png)
 
-*The preview illustrates the design. Controls depend on your integration.*
+**While cleaning**, the card shows area, duration, fan speed and optional progress. **At rest**, it folds down to the last clean time and a centered Play button. The station has its own [controls and diagnostics](#optional-dock).
 
 ## Installation
 
-In HACS, open Custom repositories, add `https://github.com/andreidima11/vantis-vacuum-card` as Dashboard, then download the card. Alternatively, copy the JavaScript file into `/config/www/` and register it as a module resource.
+1. Open HACS and choose **Custom repositories** from the menu.
+2. Add `https://github.com/andreidima11/vantis-vacuum-card` under **Dashboard**.
+3. Download **Vantis Vacuum Card**, then reload your dashboard.
+4. Edit your dashboard, add **Vantis Vacuum Card** and choose a vacuum.
+
+For a manual installation, download [vantis-vacuum-card.js](https://github.com/andreidima11/vantis-vacuum-card/releases/latest/download/vantis-vacuum-card.js) to `/config/www/` and register `/local/vantis-vacuum-card.js` as a JavaScript module in your dashboard resources.
 
 ## Configuration
 
-Configure the card in the visual editor or use YAML.
+A single vacuum entity is enough to get started.
+
+```yaml
+type: custom:vantis-vacuum-card
+entity: vacuum.downstairs
+```
+
+The card looks for matching sensors on the vacuum's device. If a sensor is missing or several match, select it in **Entities**. Manual choices take priority.
+
+### Visual editor
+
+Select **Vacuum 1** at the top and choose a vacuum entity. Each profile has four tabs.
+
+- **Appearance** controls the title, title visibility, language, size and theme.
+- **Entities** connects the map, sensors and device controls.
+- **Station** adds a dock to the selected vacuum.
+- **Labels** lets you rename individual fields. Clear a field to restore its default. Each label appears wherever its value is shown. For example, the area label appears during a clean and the last clean label appears at rest.
+
+Choose **Auto** to follow Home Assistant, **Română** for Romanian or **English** for English. The YAML values are `auto`, `ro` and `en`. Automatic mode falls back to English for other languages. Integration-specific options may keep their original names.
+
+<details>
+<summary>Full vacuum configuration and labels</summary>
 
 ```yaml
 type: custom:vantis-vacuum-card
@@ -41,18 +67,9 @@ duration_label: Duration
 fan_speed_label: Suction
 ```
 
-### Visual editor
-
-Select **Vacuum 1** at the top and choose a vacuum entity. Each profile has four tabs.
-
-- **Appearance** controls the title, title visibility, language, size and theme.
-- **Entities** connects the map, sensors and device controls.
-- **Station** adds a dock to the selected vacuum.
-- **Labels** lets you rename individual fields. Clear a field to restore its default. Each label appears wherever its value is shown. For example, the area label appears during a clean and the last clean label appears at rest.
-
-Choose **Auto** to follow Home Assistant, **Română** for Romanian or **English** for English. The YAML values are `auto`, `ro` and `en`. Automatic mode falls back to English for other languages. Integration-specific options may keep their original names.
-
 In YAML, use `area_label`, `duration_label`, `fan_speed_label`, `progress_label`, `last_clean_label`, `battery_label`, `map_label`, `robot_label`, `mop_mode_label`, `water_level_label`, `cleaning_mode_label`, `child_lock_label` and `voice_volume_label`.
+
+</details>
 
 ## Multiple vacuums
 
@@ -90,11 +107,16 @@ Settings groups fan speed and cleaning modes under **Cleaning**, and child lock 
 
 Open **Station** in a vacuum profile and choose **Add dock**. Pick one entity belonging to the station, such as **Dock error**, then use **Fill from device**. This fills blank fields with unique matches on the same Home Assistant device. Check the assignments and select any remaining entities manually. You can also name the station and change the labels in this tab.
 
-![Station with the robot docked](assets/dock.svg)
+![Station with the robot docked during mop drying and the empty station showing water, fluid and error diagnostics](assets/station.png)
+
+*The images show the card rendered in Chrome with sample Home Assistant states and stand-in icons. Available readings and commands depend on your integration.*
 
 The **Robot** and **Station** tabs switch views. Opening the station never sends a return command. The robot appears in its bay when the vacuum reports `docked`. Washing, drying and dust emptying have separate animations. For drying, the activity sensor takes priority over the switch. The countdown uses the reported time and unit.
 
 **Controls** shows the connected actions, child lock and emptying mode. **Diagnostics** shows the configured supplies, water tanks, alerts and maintenance times. The resolve button calls the configured Home Assistant button. A hidden station keeps its settings. Each vacuum has its own station.
+
+<details>
+<summary>Station configuration in YAML</summary>
 
 Add any of these keys to the relevant vacuum profile. Replace the example entity IDs with those in your installation. The three quick actions accept switches or buttons. A button alone cannot tell the card whether a process is running.
 
@@ -116,6 +138,8 @@ dock_strainer_entity: sensor.base_strainer_time_left
 dock_resolve_entity: button.base_resolve_dock_error
 dock_clean_water_label: Fresh water
 ```
+
+</details>
 
 ## Status
 
@@ -141,9 +165,12 @@ The settings header and the editor show the version of the JavaScript currently 
 - `classic`: follows Home Assistant theme variables.
 - `noctis`: follows active theme variables with dark Noctis-style fallbacks.
 
-Optional entities are discovered at runtime when a unique matching entity belongs to the same device and the frontend exposes the entity registry. Manual configuration overrides discovery.
-
 ## Changelog
+
+### 0.7.1
+
+- Keep the vacuum the same width and height in the Robot and Station views.
+- Resize the charging bay to fit the robot and update the dashboard previews.
 
 ### 0.7.0
 
@@ -198,4 +225,4 @@ Optional entities are discovered at runtime when a unique matching entity belong
 
 ## Compatibility
 
-Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.7.0 still needs testing with a live installation.
+Map view displays an image or camera feed. Room selection is unavailable. The [browser checks](tests/card.html) use simulated Home Assistant states and cover profile switching, commands, translations, layout and station activity.

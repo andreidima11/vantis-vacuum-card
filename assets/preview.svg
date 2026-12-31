@@ -1,1 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="500" viewBox="0 0 760 500"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#172233"/><stop offset="1" stop-color="#090e17"/></linearGradient><linearGradient id="shell" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a4b2c2"/></linearGradient><pattern id="grid" width="35" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H35V24" fill="none" stroke="#285071" opacity=".5"/></pattern></defs><rect width="760" height="500" rx="26" fill="url(#bg)"/><g font-family="system-ui,sans-serif" fill="#eaf2ff"><text x="34" y="46" font-size="24" font-weight="600">Vantis Vacuum Card</text><text x="34" y="72" font-size="15" fill="#8abaff">Cleaning</text><text x="720" y="46" text-anchor="end" fill="#8ce4b6" font-size="18">98%</text><path d="M240 110H520L690 300H70Z" fill="url(#grid)"/><ellipse cx="380" cy="236" rx="105" ry="33" fill="#060b13" stroke="#559dff" stroke-width="2"/><path d="M290 180V210A90 39 0 0 0 470 210V180" fill="#a4b2c2"/><ellipse cx="380" cy="180" rx="90" ry="42" fill="url(#shell)" stroke="#fff"/><ellipse cx="380" cy="156" rx="25" ry="12" fill="#a4b2c2"/><ellipse cx="380" cy="150" rx="25" ry="11" fill="#eaf2ff"/><rect x="355" y="230" width="50" height="13" rx="5" fill="#182331"/><circle cx="380" cy="236" r="3" fill="#9ad7ff"/><rect x="330" y="280" width="100" height="34" rx="17" fill="#19283a" stroke="#354963"/><text x="380" y="302" text-anchor="middle" font-size="14">Map</text><g text-anchor="middle"><g fill="#9eafc5" font-size="13"><text x="140" y="350">AREA</text><text x="380" y="350">DURATION</text><text x="620" y="350">FAN SPEED</text></g><g font-size="24"><text x="140" y="380">42 m²</text><text x="380" y="380">37 min</text><text x="620" y="380">Turbo</text></g></g><g fill="#19283a" stroke="#354963"><rect x="105" y="414" width="70" height="56" rx="16"/><rect x="585" y="414" width="70" height="56" rx="16"/><circle cx="380" cy="442" r="38" stroke="#79a8ef" stroke-width="3"/></g><g stroke="#c4dcff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M126 434H154M126 442H154M126 450H154M136 430V438M145 438V446M133 446V454"/><path d="M370 430V454M390 430V454" stroke-width="7"/><path d="M607 442L620 430L633 442V454H607Z"/></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="224" viewBox="0 0 360 224" ><title>Vantis Vacuum Card robot</title><rect width="360" height="224" fill="#111c29"/>
+      <defs>
+        
+        <linearGradient id="lid" x1=".2" y1="0" x2=".8" y2="1">
+          <stop stop-color="#f6f9ff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#c1cddc"/>
+        </linearGradient>
+        <linearGradient id="body">
+          <stop stop-color="#8294aa"/><stop offset=".12" stop-color="#d0dae6"/>
+          <stop offset=".32" stop-color="#f3f6fa"/><stop offset=".72" stop-color="#c3cfde"/>
+          <stop offset="1" stop-color="#758aa2"/>
+        </linearGradient>
+        <radialGradient id="shadow"><stop stop-color="#020911" stop-opacity=".96"/>
+          <stop offset=".82" stop-color="#020911" stop-opacity=".74"/><stop offset="1" stop-color="#020911" stop-opacity="0"/>
+        </radialGradient>
+    
+      </defs>
+      
+      <g class="unit">
+        <ellipse class="halo" cx="180" cy="147" rx="153" ry="54" fill="none" stroke="#8dbfff" stroke-width="2.5"/>
+        
+        <ellipse cx="180" cy="147" rx="153" ry="53" fill="url(#shadow)"/>
+        <ellipse cx="180" cy="145" rx="130" ry="44" fill="#172333"/>
+        <path d="M46 102V140A134 45 0 0 0 314 140V102Z" fill="url(#body)"/>
+        <path d="M46 109A134 45 0 0 0 314 109" stroke="#64758a" stroke-opacity=".5" stroke-width="1.5" fill="none"/>
+        <ellipse cx="180" cy="102" rx="134" ry="45" fill="url(#lid)" stroke="#fff" stroke-width="2"/>
+        <ellipse cx="180" cy="102" rx="121" ry="40" fill="none" stroke="#a8b8cb" stroke-width="1.4"/>
+        <ellipse cx="180" cy="89" rx="37" ry="13" fill="#29394a"/>
+        <path d="M143 73V83A37 12 0 0 0 217 83V73Z" fill="url(#body)"/>
+        <ellipse cx="180" cy="73" rx="37" ry="12" fill="url(#lid)" stroke="#fff" stroke-width="1.6"/>
+        <rect x="162" y="114" width="36" height="7" rx="3.5" fill="#afbecd"/>
+        <rect x="171" y="116" width="18" height="3" rx="1.5" fill="#f3faff"/>
+        <rect x="136" y="158" width="88" height="21" rx="10" fill="#152131" stroke="#77899e"/>
+        <circle cx="180" cy="168.5" r="7.5" fill="#364b64"/><circle cx="180" cy="168.5" r="4" fill="#081322"/>
+        <circle cx="182" cy="167" r="1.6" fill="#a5dfff"/>
+        <path d="M147 168H156M204 168H213" stroke="#526982" stroke-width="3" stroke-linecap="round"/>
+    
+      </g>
+    </svg>
