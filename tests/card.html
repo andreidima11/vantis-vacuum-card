@@ -32,7 +32,7 @@ const h = {
 };
 const config = {
   entity:'vacuum.a',
-  vacuums:[{entity:'vacuum.b',progress_entity:'sensor.b'},{entity:'vacuum.c',progress_entity:'sensor.c'}]
+  vacuums:[{entity:'vacuum.b',map_entity:'image.b',progress_entity:'sensor.b'},{entity:'vacuum.c',progress_entity:'sensor.c'}]
 };
 const card = document.createElement('vantis-vacuum-card');
 document.body.append(card);
@@ -58,6 +58,11 @@ for (const width of [280,360,540]) {
       check(q('.progress-heading strong').textContent === '48%', 'Automatic progress sensor');
       check(visible('.stats') && visible('.progress') && !visible('.last-clean'), 'Active view');
       check(q('.deck').scrollWidth <= width, 'Horizontal overflow');
+      check(getComputedStyle(q('.floor')).maskImage.includes('radial-gradient'),'Fade outside perspective grid');
+      check(visible('.controls .stop') && !q('.panel .stop'), 'Stop belongs on front');
+      const buttons = [...card.shadowRoot.querySelectorAll('.controls button')];
+      const rect = i => buttons[i].getBoundingClientRect();
+      check(buttons.every((_,i) => !i || rect(i).left >= rect(i-1).right),'Control overlap');
       const activeHeight = height();
       swipe(-14);
       swipe(-55,110);
@@ -66,21 +71,42 @@ for (const width of [280,360,540]) {
       check(q('h2').textContent === 'Etaj', 'Swipe left');
       check(!visible('.stats') && !visible('.progress') && visible('.last-clean'), 'Idle view');
       check(q('.vacuum-nav').children[1].getAttribute('aria-pressed') === 'true','Selected tab');
+      check(q('.last-clean').getBoundingClientRect().top - q('.map-toggle').getBoundingClientRect().bottom >= 16,
+        'Space between map and history');
       const idleHeight = height();
       check(idleHeight < activeHeight, 'Compact at rest');
+      const before = calls.length;
       q('.main').click();
+      check(q('.main').getAttribute('aria-busy') === 'true' && q('.status').textContent === 'La stație',
+        'Immediate feedback pending a real status');
+      q('.main').click();
+      check(calls.length === before+1,'No duplicate start');
       check(calls.at(-1)[2].entity_id === 'vacuum.b','Command target');
       q('.settings').click();
       q('.picker-trigger').click();
       check(height() === idleHeight && visible('.picker-menu'), 'Settings must preserve height');
       q('.picker-option').click();
       check(calls.at(-1)[2].entity_id === 'vacuum.b', 'Fan target');
+      check(q('.picker-trigger').getAttribute('aria-busy') === 'true','Fan pending');
       q('.close').click();
       q('.vacuum-nav').children[2].click();
+      check(q('.main').getAttribute('aria-busy') === 'false','Pending action isolated by robot');
       check(q('.progress-heading strong').textContent === '0%' && visible('.progress'), 'Zero is valid');
       check(!visible('.last-clean') && visible('.stats'), 'Paused view');
       swipe(120);
       check(q('h2').textContent === 'Etaj','Swipe right');
+      check(q('.main').disabled,'Still waiting after swipe');
+      h.states['vacuum.b'].state = 'cleaning';
+      h.states['vacuum.b'].attributes.fan_speed = 'quiet';
+      card.hass = h;
+      check(!q('.main').disabled && !q('.picker-trigger').disabled,'State update acknowledges command');
+      q('.stop').click();
+      check(calls.at(-1)[1] === 'stop' && calls.at(-1)[2].entity_id === 'vacuum.b','Stop target');
+      check(q('.stop').disabled,'Pending stop');
+      h.states['vacuum.b'] = vacuum('docked','Etaj');
+      card.hass = h;
+      check(!q('.stop').disabled,'Stopped');
+
       swipe(120);
     }
   }
@@ -97,18 +123,102 @@ for (const invalid of ['unknown','unavailable','','-1','101']) {
   card.hass = h;
   check(!visible('.progress'), 'Invalid reading '+invalid);
 }
+h.states['sensor.a_cleaning_progress'].state = '42';
+h.states['switch.lock'] = state('off');
+h.states['number.voice'] = state('15');
 const editor = card.constructor.getConfigElement();
+document.body.append(editor);
 editor.hass = h;
-editor.setConfig({entity:'vacuum.a',name:'Parter'});
+editor.setConfig({entity:'vacuum.a',name:'Parter',size:'small',map_entity:'image.a',grid_options:{columns:12}});
 let saved;
-editor.addEventListener('config-changed',e => saved = e.detail.config);
-const choose = (selector,value) => editor.shadowRoot.querySelector(selector).dispatchEvent(
-  new CustomEvent('value-changed',{detail:{value}}));
-choose('.add-vacuum','vacuum.b');
-const progress = [...editor.shadowRoot.querySelectorAll('ha-entity-picker')].find(p=>p.label==='Progres');
-progress.dispatchEvent(new CustomEvent('value-changed',{detail:{value:'sensor.b'}}));
+editor.addEventListener('config-changed',e => {
+  saved = structuredClone(e.detail.config);
+  editor.setConfig(saved);
+});
+const ed = selector => editor.shadowRoot.querySelector(selector);
+const choose = (selector,value) => ed(selector).dispatchEvent(new CustomEvent('value-changed',{detail:{value}}));
+const click = selector => ed(selector).click();
+const select = section => click('.sections [data-value="'+section+'"]');
+const type = (name,value) => {
+  const input = ed('input[name="'+name+'"]');
+  input.value = value;
+  input.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+  check(ed('input[name="'+name+'"]') === input,'Keep input while typing');
+};
+check(ed('.profile').textContent === 'Aspirator 1','Romanian profile header');
+click('.add-vacuum');
+check(ed('.profile[aria-selected=true]').textContent === 'Aspirator 2','Create second tab');
+check(!ed('.vacuum-picker').value && !saved,'Draft not persisted');
+choose('.vacuum-picker','vacuum.a');
+check(!!ed('.warning').textContent && !saved,'Duplicate rejected');
+type('name','Etaj');
+choose('.vacuum-picker','vacuum.b');
+check(saved.vacuums[0].size === 'small' && !saved.vacuums[0].map_entity,'Copy appearance only');
+click('.size [data-value=large]');
+click('.theme [data-value=noctis]');
+click('.language [data-value=en]');
+check(ed('.profile').textContent === 'Vacuum 1','English override');
+select('entities');
+choose('.progress_entity','sensor.b');
+choose('.child_lock_entity','switch.lock');
+choose('.voice_volume_entity','number.voice');
+choose('.map_entity','image.b');
+select('labels');
+for (const [key,label] of Object.entries({
+  progress:'Done',fan_speed:'Suction',map:'Plan',robot:'Back',battery:'Charge',
+  area:'Floor',duration:'Time',last_clean:'Finished',child_lock:'Lock',voice_volume:'Voice'
+})) type(key+'_label',label);
 check(saved.vacuums[0].progress_entity === 'sensor.b' && !saved.progress_entity, 'Isolated editor profiles');
-editor.shadowRoot.querySelector('.remove').click();
-check(!saved.vacuums && saved.name === 'Parter', 'Remove additional profile');
+click('.profile');
+check(!ed('input[name=area_label]').value,'First profile labels untouched');
+type('area_label','Suprafața mea');
+const reopened = card.constructor.getConfigElement();
+reopened.hass = h;
+reopened.setConfig(structuredClone(saved));
+reopened.shadowRoot.querySelector('[data-value=labels]').click();
+check(reopened.shadowRoot.querySelector('input[name=area_label]').value === 'Suprafața mea','Reopen editor');
+card.setConfig(saved);
+check(q('.stats small').textContent === 'Suprafața mea' && card.dataset.size === 'small','Custom first label');
+check(q('.stop').title === 'Oprire' && q('.status').textContent === 'În curățare','Automatic Romanian');
+swipe(-80);
+check(card.dataset.theme === 'noctis' && card.dataset.size === 'large','Independent size and theme');
+check(q('.stop').title === 'Stop' && q('.status').textContent === 'Docked','English override on card');
+check(q('.last-clean span').textContent.startsWith('Finished') && q('.map-toggle span').textContent === 'Plan','Idle labels');
+q('.map-toggle').click();
+check(q('.map-toggle span').textContent === 'Back','Robot label');
+q('.map-toggle').click();
+h.states['vacuum.b'].state = 'cleaning';
+card.hass = h;
+check(q('.battery span').textContent.startsWith('Charge') && q('.progress-heading span').textContent === 'Done','Progress and battery labels');
+check([...card.shadowRoot.querySelectorAll('.stats small')].map(e=>e.textContent).join() === 'Floor,Time,Suction','All statistic labels');
+const initial = height();
+q('.settings').click();
+check(visible('.clean-tab') && visible('.options') && !visible('.device-options'),'Cleaning tab');
+check(q('.options .row span').textContent === 'Suction','Settings fan label');
+q('.device-tab').click();
+check(visible('.device-options') && !visible('.options') && height() === initial,'Device tab, same height');
+check(q('.lock-row span').textContent === 'Lock' && q('.volume-row span').textContent === 'Voice','Device labels');
+q('.close').click();
+click('.profile[data-value="1"]');
+type('area_label','');
+card.setConfig(saved);
+check(q('.stats small').textContent === 'Area','Restore default label');
+click('.add-vacuum');
+click('.remove');
+check(saved.vacuums.length === 1,'Cancel blank tab');
+click('.remove');
+check(!saved.vacuums && saved.name === 'Parter','Remove second profile');
+editor.setConfig({entity:'vacuum.a',theme:'classic',area_label:'First',vacuums:['vacuum.c'],grid_options:{columns:12}});
+click('.remove');
+check(saved.entity === 'vacuum.c' && saved.theme === 'classic' && !saved.area_label && saved.grid_options.columns === 12,
+  'Promote old YAML profile and keep dashboard options');
+h.language = 'de';
+card.setConfig({entity:'vacuum.a',language:'ro'});
+check(q('.stop').title === 'Oprire','Romanian override');
+card.setConfig({entity:'vacuum.a'});
+check(q('.stop').title === 'Stop','Fallback to English');
+h.callService = () => { throw Error('Offline'); };
+q('.stop').click();
+check(!q('.stop').disabled && q('.error-text').textContent === 'Offline','Recover after service error');
 result.textContent = 'PASS';
 </script>

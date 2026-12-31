@@ -1,12 +1,12 @@
 # Vantis Vacuum Card
 
-![Version](https://img.shields.io/badge/version-0.5.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+![Version](https://img.shields.io/badge/version-0.6.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
 
 Control one or more robot vacuums from a single Home Assistant dashboard card. Swipe between robots, check cleaning progress or open the map without leaving the dashboard.
 
 ![Vantis Vacuum Card — illustrative preview](assets/preview.svg)
 
-*Illustrative preview; actual values and controls depend on your integration.*
+*The preview illustrates the design. Controls depend on your integration.*
 
 ## Installation
 
@@ -14,7 +14,7 @@ In HACS, open Custom repositories, add `https://github.com/andreidima11/vantis-v
 
 ## Configuration
 
-Use the visual editor or YAML:
+Configure the card in the visual editor or use YAML.
 
 ```yaml
 type: custom:vantis-vacuum-card
@@ -23,6 +23,7 @@ name: Robot
 show_title: true
 theme: vantis
 size: medium
+language: auto
 # child_lock_entity: switch.robot_child_lock
 # voice_volume_entity: number.robot_voice_volume
 # last_clean_entity: sensor.robot_last_clean_end
@@ -39,13 +40,23 @@ duration_label: Duration
 fan_speed_label: Suction
 ```
 
-Optional label keys: `battery_label`, `map_label`, `robot_label`, `mop_mode_label`, `water_level_label`, `cleaning_mode_label`. English and Romanian card labels follow the Home Assistant language; other languages fall back to English. Integration-specific options may retain their original names.
+### Visual editor
+
+Select **Vacuum 1** at the top and choose a vacuum entity. Each profile has three tabs.
+
+- **Appearance** controls the title, title visibility, language, size and theme.
+- **Entities** connects the map, sensors and device controls.
+- **Labels** lets you rename individual fields. Clear a field to restore its default. Each label appears wherever its value is shown. For example, the area label appears during a clean and the last clean label appears at rest.
+
+Choose **Auto** to follow Home Assistant, **Română** for Romanian or **English** for English. The YAML values are `auto`, `ro` and `en`. Automatic mode falls back to English for other languages. Integration-specific options may keep their original names.
+
+In YAML, use `area_label`, `duration_label`, `fan_speed_label`, `progress_label`, `last_clean_label`, `battery_label`, `map_label`, `robot_label`, `mop_mode_label`, `water_level_label`, `cleaning_mode_label`, `child_lock_label` and `voice_volume_label`.
 
 ## Multiple vacuums
 
-In the visual editor, use **Add vacuum** to select another robot. Tap its name in the editor to configure its sensors, map, controls and labels. Size, theme and title visibility apply to the whole card. Removing a vacuum from the card leaves the device in Home Assistant.
+Choose **+ Add** to open a new profile tab. It starts with the current profile's appearance and language. The title, labels and entity fields start empty. Choose a vacuum to include the profile in the saved card. Removing a profile leaves the device in Home Assistant.
 
-The original `entity` stays first. Add the other robots under `vacuums`. Each entry accepts the same entity and label settings. A single vacuum needs no list.
+The original `entity` stays first. Add other robots under `vacuums`. Each entry accepts the same settings. When omitted in YAML, size, theme, title visibility and language inherit the top-level values. A single vacuum needs no list.
 
 ```yaml
 type: custom:vantis-vacuum-card
@@ -56,6 +67,9 @@ last_clean_entity: sensor.downstairs_last_clean_end
 vacuums:
   - entity: vacuum.upstairs
     name: Upstairs
+    theme: classic
+    language: en
+    area_label: Floor area
     progress_entity: sensor.upstairs_cleaning_progress
     last_clean_entity: sensor.upstairs_last_clean_end
   - entity: vacuum.office
@@ -63,6 +77,12 @@ vacuums:
 ```
 
 On the dashboard, swipe left or right across the robot or map, or tap a name below the card. The highlighted name identifies the target for commands. Switching vacuums closes settings and returns to the robot view. Selection stays local to the card and resets to the first vacuum on page reload.
+
+## Controls
+
+Use the main card to start or pause, stop (`vacuum.stop`) or return to the dock. A spinner marks a pending command and blocks repeated taps on that button. If Home Assistant reports an error or the expected state is missing after 12 seconds, the card displays a message and releases the button.
+
+Settings groups fan speed and cleaning modes under **Cleaning**, and child lock and voice volume under **Device**. When only one group is available, its controls open directly.
 
 ## Progress and cleaning history
 
@@ -87,6 +107,13 @@ The settings header and the editor show the version of the JavaScript currently 
 Optional entities are discovered at runtime when a unique matching entity belongs to the same device and the frontend exposes the entity registry. Manual configuration overrides discovery.
 
 ## Changelog
+
+### 0.6.0
+
+- Configure each vacuum in a separate tab with its own appearance, language, entities and labels.
+- Save custom labels as you type and restore defaults by clearing them.
+- Use Stop from the main card and see pending commands immediately.
+- Group cleaning and device settings, fade the floor at the edges and separate the map button from the cleaning history.
 
 ### 0.5.0
 
@@ -118,4 +145,4 @@ Optional entities are discovered at runtime when a unique matching entity belong
 
 ## Compatibility
 
-Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. This project is in early development; version 0.5.0 has not yet been verified on a live Home Assistant instance.
+Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.6.0 still needs testing with a live installation.

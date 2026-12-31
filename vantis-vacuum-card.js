@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v0.5.0 */
+/* Vantis Vacuum Card v0.6.0 */
 (() => {
-  const VERSION = '0.5.0';
+  const VERSION = '0.6.0';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -24,10 +24,16 @@
     if (key !== 'entity') labels[key.slice(0, -7)] = title;
   }
   const RO = {
+    Language:'Limbă', Auto:'Automat', Appearance:'Aspect', Labels:'Etichete',
+    Cleaning:'Curățare', Device:'Dispozitiv', 'Card settings':'Setări card',
+    'Leave empty to use the default label.':'Lasă câmpul gol pentru eticheta implicită.',
+    'Select a vacuum to save this profile.':'Selectează un aspirator pentru a salva profilul.',
     Progress:'Progres', Vacuums:'Aspiratoare', 'Add vacuum':'Adaugă aspirator',
     'Remove vacuum':'Elimină aspiratorul', 'Already added':'Aspiratorul este deja în listă',
     'Use a percentage from 0 to 100.':'Alege un senzor care indică un procent între 0 și 100.',
-    'Edit vacuum':'Editează aspiratorul',
+    'Edit vacuum':'Editează aspiratorul', Add:'Adaugă', Cancel:'Anulează',
+    'Waiting for confirmation':'Se așteaptă confirmarea', 'No confirmation received':'Comandă neconfirmată',
+    'No settings available':'Nu sunt disponibile setări',
     'Child lock':'Blocare copii', 'Voice volume':'Volum voce', 'Last clean':'Ultima curățare',
     On:'Activat', Off:'Dezactivat', Area:'Suprafață', Duration:'Durată', 'Fan speed':'Putere',
     'Mop mode':'Mod mop', 'Water level':'Nivel apă', 'Cleaning mode':'Mod curățare',
@@ -43,10 +49,11 @@
     'Fit map':'Arată harta completă', 'Zoom in':'Mărește', 'Command failed':'Comanda a eșuat',
     Vacuum:'Aspirator', Battery:'Baterie', 'Show title':'Afișează titlul', Title:'Titlu',
     'Card size':'Dimensiune card', Theme:'Temă', Small:'Mic', Medium:'Mediu', Large:'Mare',
-    'Custom labels':'Etichete personalizate', Entities:'Entități', 'Select a vacuum entity':'Selectează un aspirator'
+    Entities:'Entități', 'Select a vacuum entity':'Selectează un aspirator'
   };
   const lang = h => /^ro([-_]|$)/i.test(h?.language || h?.locale?.language || '') ? 'ro' : 'en';
-  const translate = (h, key) => lang(h) === 'ro' && Object.hasOwn(RO,key) ? RO[key] : key;
+  const language = (h,profile) => ['ro','en'].includes(profile?.language) ? profile.language : lang(h);
+  const translate = (h, key, profile) => language(h,profile) === 'ro' && Object.hasOwn(RO,key) ? RO[key] : key;
   const pretty = value => String(value ?? '—').replaceAll('_',' ').replace(/^./, c => c.toUpperCase());
   const available = s => s && !['unavailable','unknown'].includes(s.state);
   const el = (tag, cls, text) => {
@@ -88,6 +95,14 @@
     if (first.entity) items.unshift(first);
     return items;
   }
+  function appearance(profile) {
+    return {
+      theme:themes.includes(profile.theme) ? profile.theme : 'vantis',
+      size:sizes.includes(profile.size) ? profile.size : 'medium',
+      language:['en','ro'].includes(profile.language) ? profile.language : 'auto',
+      show_title:profile.show_title !== false
+    };
+  }
   function vacuumName(h, profile) {
     return profile.name || h?.states[profile.entity]?.attributes.friendly_name || profile.entity;
   }
@@ -100,7 +115,7 @@
 
   // The lid, bumper and contact shadow share the same horizontal radius and perspective.
   const artwork = `
-    <div class="grid"></div>
+    <div class="floor"><div class="grid"></div></div>
     <svg viewBox="0 0 360 224" aria-hidden="true">
       <defs>
         <linearGradient id="lid" x1=".2" y1="0" x2=".8" y2="1">
@@ -150,7 +165,7 @@
       font:14px/1.35 var(--primary-font-family,system-ui,sans-serif);
     }
     ha-card {
-      --pad:17px; --stage:clamp(128px,43cqw,180px); --rest:84px; --robot:46%;
+      display:block; --pad:17px; --stage:clamp(128px,43cqw,180px); --rest:84px; --robot:46%;
       --main:58px; --side:42px; --title:18px; --num:19px; --gap:13px;
       position:relative; padding:var(--pad); border-radius:22px; border:1px solid var(--line);
       color:var(--ink); background:var(--vantis-background,linear-gradient(155deg,#162233,#0a111c 75%));
@@ -194,12 +209,17 @@
     .battery {color:var(--mint); gap:4px; font-size:13px; font-weight:600; max-width:48%}
     ha-icon {--mdc-icon-size:20px; flex:none; display:inline-flex; align-items:center; justify-content:center}
     .scene,.map-view {position:relative; overflow:hidden; display:grid; place-items:center; height:var(--stage)}
-    .scene {background:radial-gradient(ellipse at 50% 63%,var(--glow),transparent 68%)}
+    /* Fade in screen space so the perspective transform never clips the horizon. */
+    .floor {
+      position:absolute; inset:0; pointer-events:none; overflow:hidden;
+      background:radial-gradient(ellipse at 50% 63%,var(--glow),transparent 68%);
+      mask-image:radial-gradient(ellipse 50% 48% at 50% 52%,#000 26%,#0009 60%,transparent 100%)
+    }
     .grid {
-      position:absolute; inset:-30% -55% -38%; color:var(--accent); opacity:.32;
+      position:absolute; inset:-155% -115% -163%; color:var(--accent); opacity:.29;
       background:linear-gradient(currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px);
-      background-size:32px 32px; transform:perspective(280px) rotateX(69deg);
-      mask-image:radial-gradient(ellipse closest-side,#000 22%,transparent 100%)
+      background-size:32px 32px; transform:perspective(310px) rotateX(68deg);
+      mask-image:linear-gradient(transparent 0%,#0002 15%,#000 48%)
     }
     .scene svg {position:absolute; width:var(--robot); height:94%; color:var(--accent); overflow:visible}
     .halo {opacity:.55; transform-origin:180px 147px}
@@ -256,14 +276,22 @@
       width:6px; height:6px; vertical-align:2px; background:var(--accent); border-radius:50%}
     .last-clean {justify-content:center; flex-wrap:wrap; font-size:12px; color:var(--sub); margin-bottom:var(--gap); gap:5px}
     .last-clean ha-icon,.map-toggle ha-icon {--mdc-icon-size:16px}
-    .controls {place-items:center}
-    .controls button,.close {display:grid; place-items:center; width:var(--side); height:var(--side); padding:0}
-    .controls .main {width:var(--main); height:var(--main); border-radius:50%; border:2px solid var(--accent);
+    .rest .map-toggle:not([hidden]) ~ .last-clean {margin-top:calc(var(--gap) + 10px)}
+    .controls {place-items:center; --diameter:min(var(--main),22cqw); --secondary:min(var(--side),16cqw);
+      grid-template-columns:1fr var(--diameter) var(--diameter) 1fr; gap:clamp(4px,2.4cqw,14px)}
+    .controls .stop {color:var(--ink); border-radius:50%; width:var(--diameter); height:var(--diameter)}
+    .stop ha-icon {--mdc-icon-size:calc(var(--main)*.43)}
+    @container (max-width:320px) {.controls {gap:4px}}
+    .controls button,.close {display:grid; place-items:center; width:var(--secondary,var(--side)); height:var(--secondary,var(--side)); padding:0}
+    .controls .main {width:var(--diameter); height:var(--diameter); border-radius:50%; border:2px solid var(--accent);
       color:var(--accent); box-shadow:0 0 17px var(--glow)}
     .main ha-icon {--mdc-icon-size:calc(var(--main)*.5)}
     .panel {position:absolute; inset:0; display:flex; flex-direction:column; padding:var(--pad); z-index:2}
     .toolbar {flex:none; padding-bottom:9px; border-bottom:1px solid var(--line)}
     .version {font-size:11px; color:var(--sub); margin-right:auto}
+    .sections {display:flex; gap:5px; padding:6px 0}
+    .sections button {flex:1; min-height:32px; font-size:12px}
+    .sections [aria-pressed=true] {border-color:var(--accent); color:var(--accent); background:var(--glow)}
     .scroll {overflow:auto; overscroll-behavior:contain; min-height:0; padding:3px 4px 8px}
     .row {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,54%); min-height:50px; font-size:13px; gap:8px}
     .picker-trigger,.picker-option {width:100%; text-align:left; font-size:13px}
@@ -275,7 +303,24 @@
     .picker-option {border-color:transparent; background:transparent; min-height:42px}
     .picker-option[aria-pressed=true],.lock[aria-pressed=true] {background:var(--surface); color:var(--accent); border-color:var(--accent)}
     .volume input {min-width:0; width:100%; margin:0; accent-color:var(--accent)}
-    .stop {width:100%; margin-top:6px}
+    .empty {color:var(--sub); text-align:center; font-size:13px}
+    button:active:not(:disabled) {background:var(--glow); border-color:var(--accent)}
+    @media(prefers-reduced-motion:no-preference) {
+      button {transition:transform .12s,background-color .12s,border-color .12s}
+      button:active:not(:disabled) {transform:scale(.94)}
+    }
+    [aria-busy=true] {position:relative; cursor:progress; border-color:var(--accent)}
+    button[aria-busy=true] {opacity:1; background:var(--glow); color:transparent}
+    button[aria-busy=true]>* {visibility:hidden}
+    [aria-busy=true]::after {
+      content:''; position:absolute; inset:0; margin:auto; width:16px; height:16px;
+      border:2px solid var(--accent); border-right-color:transparent; border-radius:50%;
+      animation:spin .72s linear infinite
+    }
+    .volume[aria-busy=true]::after {margin-right:0}
+    .volume[aria-busy=true] output {visibility:hidden}
+    @keyframes spin {to {transform:rotate(360deg)}}
+    .notice {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
     .error-text {font-size:12px; color:var(--ink); position:absolute; bottom:5px; inset-inline:8px;
       z-index:3; padding:9px; border:1px solid #e86b79; border-radius:10px; background:var(--base); margin:0}
     .error-text:empty {display:none}
@@ -299,9 +344,7 @@
         throw Error(this.tr('Select a vacuum entity'));
       if (new Set(list.map(p => p.entity)).size !== list.length) throw Error(this.tr('Already added'));
       const current = list.findIndex(p => p.entity === this.config?.entity);
-      this.profiles = list.map(p => ({show_title:c.show_title, ...p}));
-      this.dataset.theme = themes.includes(c.theme) ? c.theme : 'vantis';
-      this.dataset.size = sizes.includes(c.size) ? c.size : 'medium';
+      this.profiles = list.map(p => ({...appearance(c), ...p}));
       this.activate(Math.max(current,0));
     }
     activate(index) {
@@ -309,6 +352,9 @@
       clearTimeout(this._errorTimer);
       this._index = index;
       this.config = this.profiles[index];
+      const {theme,size} = appearance(this.config);
+      this.dataset.theme = theme;
+      this.dataset.size = size;
       this._showMap = false;
       this._registry = null;
       this._choices = null;
@@ -356,10 +402,16 @@
       };
     }
     set hass(h) { this._hass = h; this.refresh(); }
-    disconnectedCallback() { this.closeMenu(); clearTimeout(this._errorTimer); }
+    disconnectedCallback() {
+      this.closeMenu();
+      clearTimeout(this._errorTimer);
+      for (const job of this.pending.values()) clearTimeout(job.timer);
+      this.pending.clear();
+    }
+    connectedCallback() { if (this.config) this.refresh(); }
     q(selector) { return this.shadowRoot.querySelector(selector); }
-    tr(key) { return translate(this._hass,key); }
-    label(key) { return this.config[key+'_label'] || this.tr(labels[key]); }
+    tr(key) { return translate(this._hass,key,this.config); }
+    label(key) { return String(this.config[key+'_label'] ?? '').trim() || this.tr(labels[key]); }
     render() {
       this.shadowRoot.innerHTML = `<style>${css}</style>
         <div class="deck">
@@ -389,6 +441,7 @@
             <div class="controls">
               <button class="settings" aria-controls="panel" aria-expanded="false"><ha-icon icon="mdi:tune-variant"></ha-icon></button>
               <button class="main"><ha-icon></ha-icon></button>
+              <button class="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
               <button class="dock"><ha-icon icon="mdi:home-import-outline"></ha-icon></button>
             </div>
           </div>
@@ -396,19 +449,29 @@
             <div class="toolbar"><h3 id="heading"></h3><span class="version">v${VERSION}</span>
               <button class="close"><ha-icon icon="mdi:close"></ha-icon></button>
             </div>
+            <div class="sections" role="group" hidden>
+              <button class="clean-tab" aria-controls="clean-options"></button>
+              <button class="device-tab" aria-controls="device-options"></button>
+            </div>
             <div class="scroll">
-              <div class="options"></div>
-              <div class="row lock-row" hidden><span></span><button class="lock"></button></div>
-              <label class="row volume-row" hidden><span></span><div class="volume"><input type="range"><output></output></div></label>
-              <button class="stop"></button>
+              <div class="options" id="clean-options"></div>
+              <div class="device-options" id="device-options">
+                <div class="row lock-row" hidden><span></span><button class="lock"></button></div>
+                <label class="row volume-row" hidden><span></span><div class="volume"><input type="range"><output></output></div></label>
+              </div>
+              <p class="empty" hidden></p>
             </div>
           </section>
           <div class="picker-menu" hidden></div>
+          <span class="notice" role="status"></span>
           <p class="error-text" role="alert"></p>
         </ha-card>
         <nav class="vacuum-nav" hidden></nav>
         </div>`;
       this.bindNavigation();
+      this._deviceTab = false;
+      this.q('.clean-tab').onclick = () => this.section(false);
+      this.q('.device-tab').onclick = () => this.section(true);
       this.q('.settings').onclick = () => this.settings(true);
       this.q('.close').onclick = () => this.settings(false);
       this.q('.map-toggle').onclick = () => {
@@ -449,6 +512,29 @@
     }
 
     // Keep the original face in layout. Only the controls inside the reverse face scroll.
+    section(device) {
+      this.closeMenu();
+      this._deviceTab = device;
+      this.q('.scroll').scrollTop = 0;
+      this.updateSections();
+    }
+    updateSections() {
+      const options = this.q('.options');
+      const cleaning = options.children.length > 0;
+      const device = !this.q('.lock-row').hidden || !this.q('.volume-row').hidden;
+      const both = cleaning && device;
+      this.q('.sections').hidden = !both;
+      this.q('.sections').setAttribute('aria-label',this.tr('Settings'));
+      const active = device && (!cleaning || this._deviceTab);
+      this.q('.clean-tab').textContent = this.tr('Cleaning');
+      this.q('.device-tab').textContent = this.tr('Device');
+      this.q('.clean-tab').setAttribute('aria-pressed',String(!active));
+      this.q('.device-tab').setAttribute('aria-pressed',String(active));
+      options.hidden = active;
+      this.q('.device-options').hidden = !active;
+      this.q('.empty').hidden = cleaning || device;
+      this.q('.empty').textContent = this.tr('No settings available');
+    }
     settings(open) {
       this.closeMenu();
       this.q('.front').style.visibility = open ? 'hidden' : '';
@@ -521,17 +607,82 @@
       menu.scrollTop = current.offsetTop - menu.clientHeight/2 + current.offsetHeight/2;
     }
     vacuum(action,data) { return this.send('vacuum',action,this.config.entity,data); }
+    pending = new Map();
+
+    // Track a command until HA reports the requested state, even after a swipe.
+    confirmed(job) {
+      const s = this._hass.states[job.entity_id];
+      if (!available(s)) return false;
+      switch (job.action) {
+        case 'start': return s.state === 'cleaning';
+        case 'pause': return s.state === 'paused';
+        case 'stop': return restStates.has(s.state);
+        case 'return_to_base': return ['returning','docked'].includes(s.state);
+        case 'set_fan_speed': return s.attributes.fan_speed === job.data.fan_speed;
+        case 'select_option': return s.state === job.data.option;
+        case 'turn_on': return s.state === 'on';
+        case 'turn_off': return s.state === 'off';
+        case 'set_value': return Number(s.state) === job.data.value;
+      }
+    }
+    updatePending() {
+      const id = this.config.entity;
+      for (const [key,job] of this.pending) {
+        if (this.confirmed(job) && (job.sent || !job.already)) {
+          clearTimeout(job.timer);
+          this.pending.delete(key);
+        }
+      }
+      const current = key => this.pending.get(id+'/'+key);
+      const movement = current('motion')?.action;
+      let waiting = false;
+      const busy = (node,on) => {
+        waiting ||= on;
+        node.setAttribute('aria-busy',String(on));
+        if (on && node !== this.q('.volume')) node.disabled = true;
+      };
+      busy(this.q('.main'),movement === 'start' || movement === 'pause');
+      busy(this.q('.stop'),movement === 'stop');
+      busy(this.q('.dock'),movement === 'return_to_base');
+      for (const trigger of this.shadowRoot.querySelectorAll('.picker-trigger')) {
+        trigger.disabled = false;
+        busy(trigger,!!current(trigger.dataset.target));
+      }
+      busy(this.q('.lock'),!!current(this.ids.child_lock_entity));
+      busy(this.q('.volume'),!!current(this.ids.voice_volume_entity));
+      const notice = this.q('.notice');
+      const text = waiting ? this.tr('Waiting for confirmation') : '';
+      if (notice.textContent !== text) notice.textContent = text;
+    }
     async send(domain,action,entity_id,data = {}) {
-      const error = this.q('.error-text');
-      error.textContent = '';
-      try {
-        await this._hass.callService(domain,action,{entity_id,...data});
-      } catch (e) {
-        if (this.q('.error-text') !== error) return;
-        error.textContent = e?.message || this.tr('Command failed');
+      const vacuum = this.config.entity;
+      const key = vacuum+'/'+(domain === 'vacuum' ? (action === 'set_fan_speed' ? 'fan' : 'motion') : entity_id);
+      const previous = this.pending.get(key);
+      if (previous?.action === action && action !== 'set_value') return;
+      clearTimeout(previous?.timer);
+      const job = {action,entity_id,data};
+      job.already = this.confirmed(job);
+      const fail = message => {
+        if (this.pending.get(key) !== job) return;
+        this.pending.delete(key);
+        clearTimeout(job.timer);
+        if (vacuum !== this.config.entity) return;
+        const error = this.q('.error-text');
+        error.textContent = message;
         clearTimeout(this._errorTimer);
         this._errorTimer = setTimeout(() => { error.textContent = ''; },4500);
         this.refresh();
+      };
+      this.q('.error-text').textContent = '';
+      job.timer = setTimeout(() => fail(this.tr('No confirmation received')),12000);
+      this.pending.set(key,job);
+      this.refresh();
+      try {
+        await this._hass.callService(domain,action,{entity_id,...data});
+        job.sent = true;
+        if (this.pending.get(key) === job) this.refresh();
+      } catch (e) {
+        fail(e?.message || this.tr('Command failed'));
       }
     }
 
@@ -545,7 +696,7 @@
         if (available(s) && Array.isArray(s.attributes.options) && s.attributes.options.length)
           choices.push([key,s.attributes.options,s.state,id]);
       }
-      const signature = JSON.stringify([lang(this._hass),choices]);
+      const signature = JSON.stringify([language(this._hass,this.config),choices]);
       if (this._choices === signature) return;
       this._choices = signature;
       this.closeMenu();
@@ -555,6 +706,7 @@
         const row = el('div','row');
         const text = this.label(key);
         const trigger = el('button','picker-trigger');
+        trigger.dataset.target = id || 'fan';
         const icon = el('ha-icon');
         icon.setAttribute('icon','mdi:chevron-down');
         trigger.append(el('span','',pretty(this.tr(value))),icon);
@@ -589,7 +741,8 @@
         slider.step = a.step ?? 1;
         slider.dataset.unit = a.unit_of_measurement || '';
         slider.disabled = !available(volume);
-        if (!slider.disabled) slider.value = volume.state;
+        const requested = this.pending.get(this.config.entity+'/'+this.ids.voice_volume_entity);
+        if (!slider.disabled) slider.value = requested?.data.value ?? volume.state;
         this.q('output').textContent = slider.disabled ? '—' : volume.state + slider.dataset.unit;
       }
     }
@@ -651,7 +804,7 @@
         if (button.textContent !== text) button.textContent = text;
       });
       q('h2').hidden = c.show_title === false;
-      q('.status').textContent = state === 'returning' && lang(h) === 'en' ? 'Returning to dock' : pretty(this.tr(state));
+      q('.status').textContent = state === 'returning' && language(h,c) === 'en' ? 'Returning to dock' : pretty(this.tr(state));
       q('.scene').className = 'scene '+state;
       this.updateMap();
       const sensor = (key,fallback) => {
@@ -660,7 +813,7 @@
         const unit = s.attributes.unit_of_measurement;
         return s.state + (unit ? (unit === '%' ? '' : ' ')+unit : '');
       };
-      q('.battery span').textContent = (c.battery_label ? c.battery_label+' ' : '')+
+      q('.battery span').textContent = (String(c.battery_label ?? '').trim() ? this.label('battery')+' ' : '')+
         sensor('battery_entity',a.battery_level == null ? '—' : a.battery_level+'%');
       q('.stats').hidden = resting;
       q('.area').textContent = sensor('area_entity',a.cleaned_area);
@@ -684,7 +837,7 @@
       const date = new Date(raw || '');
       q('.last-clean').hidden = !resting || !Number.isFinite(date.getTime());
       if (!q('.last-clean').hidden) {
-        const time = date.toLocaleString(lang(h),{dateStyle:'medium',timeStyle:'short'});
+        const time = date.toLocaleString(language(h,c),{dateStyle:'medium',timeStyle:'short'});
         q('.last-clean span').textContent = this.label('last_clean')+' · '+time;
       }
       const main = q('.main');
@@ -694,21 +847,37 @@
       main.disabled = !ok || !(f & (cleaning ? 4 : 8192));
       q('.stop').disabled = !ok || !(f & 8);
       q('.dock').disabled = !ok || !(f & 16);
-      q('.stop').textContent = this.tr('Stop');
+      q('.stop').title = this.tr('Stop');
       q('h3').textContent = this.tr('Settings');
-      for (const key of ['settings','close','dock']) q('.'+key).setAttribute('aria-label',this.tr(pretty(key)));
+      for (const key of ['settings','close','dock','stop']) q('.'+key).setAttribute('aria-label',this.tr(pretty(key)));
       this.updateOptions(a,ok);
       this.updateDevice();
+      this.updateSections();
+      this.updatePending();
     }
   }
 
   class VantisVacuumEditor extends HTMLElement {
+    editIndex = 0;
+    section = 'appearance';
+
     setConfig(c) {
-      const [first, ...others] = profiles(c);
-      this.config = {...c, ...first};
-      if (others.length) this.config.vacuums = others;
-      else delete this.config.vacuums;
-      this.editIndex = Math.min(this.editIndex || 0, others.length);
+      // Home Assistant may echo the edit while the user is still typing.
+      if (this.lastSaved && JSON.stringify(c) === this.lastSaved) return;
+      this.lastSaved = null;
+      const {vacuums, ...base} = c;
+      const first = {};
+      for (const key of [...Object.keys(fields), 'name','duration_unit', ...Object.keys(appearance(c)),
+                         ...Object.keys(labels).map(k => k+'_label')]) {
+        if (key in base) {
+          first[key] = base[key];
+          delete base[key];
+        }
+      }
+      this.base = base;
+      const extra = profiles({vacuums}).map(p => ({...appearance(c), ...p}));
+      this.items = first.entity || !extra.length ? [first,...extra] : extra;
+      this.editIndex = Math.min(this.editIndex,this.items.length-1);
       this.draw();
     }
     set hass(h) {
@@ -717,158 +886,206 @@
       if (!this.shadowRoot || old !== lang(h)) this.draw();
       else this.shadowRoot.querySelectorAll('ha-entity-picker').forEach(p => p.hass = h);
     }
-    save(config) {
-      this.config = config;
+    save() {
+      const [first,...others] = this.items.filter(p => p.entity);
+      if (!first) return;
+      const config = {...this.base,...first};
+      if (others.length) config.vacuums = others.map(p => ({...p}));
+      this.lastSaved = JSON.stringify(config);
       this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}));
     }
-    emit(key,value,local = false) {
-      const config = {...this.config};
-      const extra = local && this.editIndex > 0;
-      const target = extra ? {...config.vacuums[this.editIndex-1]} : config;
+    emit(key,value) {
+      const target = this.items[this.editIndex];
       if (value == null || value === '') delete target[key];
       else target[key] = value;
-      if (extra) {
-        config.vacuums = [...config.vacuums];
-        config.vacuums[this.editIndex-1] = target;
-      }
-      this.save(config);
-      if (key === 'name' || key === 'entity') this.draw();
+      if (target.entity) this.save();
+      if (key === 'entity' || key === 'language') this.draw();
     }
-    addVacuum(id) {
-      const config = {...this.config, vacuums:[...(this.config.vacuums || []),{entity:id}]};
-      this.editIndex = config.vacuums.length;
-      this.save(config);
+    addVacuum() {
+      const draft = this.items.findIndex(p => !p.entity);
+      if (draft === -1) this.items.push(appearance(this.items[this.editIndex]));
+      this.editIndex = draft === -1 ? this.items.length-1 : draft;
+      this.section = 'appearance';
       this.draw();
+      this.shadowRoot.querySelector('.vacuum-picker').focus();
     }
     removeVacuum() {
-      const config = {...this.config};
-      const others = [...config.vacuums];
-      if (this.editIndex === 0) {
-        // Promote the next vacuum without carrying over the removed robot's controls.
-        for (const key of [...Object.keys(fields),'name','duration_unit',...Object.keys(labels).map(k=>k+'_label')])
-          delete config[key];
-        Object.assign(config,others.shift());
-      } else others.splice(this.editIndex-1,1);
-      if (others.length) config.vacuums = others;
-      else delete config.vacuums;
+      const [removed] = this.items.splice(this.editIndex,1);
       this.editIndex = Math.max(0,this.editIndex-1);
-      this.save(config);
+      if (removed.entity) this.save();
       this.draw();
     }
     draw() {
-      if (!this.config) return;
+      if (!this.items) return;
       if (!this.shadowRoot) this.attachShadow({mode:'open'});
       const root = this.shadowRoot;
-      const expanded = root.querySelector('details')?.open;
+      const editing = this.items[this.editIndex];
+      const t = key => translate(this._hass,key,editing);
       root.innerHTML = `<style>
-        ha-textfield,ha-entity-picker,details {display:block; margin:12px 0}
-        label {display:flex; align-items:center; justify-content:space-between; margin:12px 0}
-        summary {cursor:pointer; padding:10px 0}
-        .choices {display:flex; gap:5px; margin:6px 0 16px}
-        button {flex:1; min-height:40px; font:inherit; border-radius:10px; cursor:pointer;
-          background:var(--secondary-background-color); color:var(--primary-text-color); border:1px solid var(--divider-color)}
-        button[aria-pressed=true] {border-color:var(--primary-color); box-shadow:inset 0 0 0 1px var(--primary-color)}
+        * {box-sizing:border-box}
+        :host {display:block; color:var(--primary-text-color)}
+        ha-entity-picker,.field,.switch {display:block; margin:12px 0}
+        .switch,.profiles {display:flex; align-items:center; justify-content:space-between; gap:8px}
+        .field {font-size:13px; color:var(--secondary-text-color)}
+        input {display:block; width:100%; padding:11px 12px; margin-top:5px; font:inherit; font-size:16px;
+          border-radius:9px; color:var(--primary-text-color); background:var(--secondary-background-color);
+          border:1px solid var(--divider-color,#9996)}
+        .choices,.sections,.tabs {display:flex; gap:5px; margin:6px 0 16px}
+        button {min-width:0; flex:1; min-height:40px; font:inherit; font-size:14px; border-radius:10px;
+          cursor:pointer; background:var(--secondary-background-color); color:var(--primary-text-color);
+          border:1px solid var(--divider-color,#9996); overflow-wrap:anywhere}
+        button[aria-pressed=true],button[aria-selected=true] {border-color:var(--primary-color);
+          color:var(--primary-color); box-shadow:inset 0 0 0 1px var(--primary-color)}
+        :focus-visible {outline:2px solid var(--primary-color); outline-offset:-2px}
         small {color:var(--secondary-text-color)}
-        .profiles {flex-wrap:wrap}
-        .profiles button {min-width:90px; overflow-wrap:anywhere}
-        .remove {color:var(--error-color); padding-inline:12px}
+        .tabs {overflow-x:auto; min-width:0; margin:0; flex:1; padding:3px 0}
+        .profile,.add-vacuum {flex:none; padding:0 12px; white-space:nowrap}
+        .add-vacuum {color:var(--primary-color)}
+        .sections {background:var(--secondary-background-color); border-radius:12px; padding:4px}
+        .sections button {font-size:13px; border-color:transparent; min-height:34px}
+        .sections [aria-selected=true] {background:var(--card-background-color); box-shadow:0 1px 5px #0001}
+        .remove {color:var(--error-color); padding-inline:12px; margin-top:10px}
         .warning {color:var(--error-color)}
+        footer {margin-top:16px; text-align:right}
       </style>`;
-      const t = key => translate(this._hass,key);
-      const list = profiles(this.config);
-      const editing = list[this.editIndex] || {};
-      const field = (key,caption) => {
-        const input = el('ha-textfield');
-        input.label = t(caption);
-        input.value = editing[key] || '';
-        input.addEventListener('change',() => this.emit(key,input.value,true));
-        return input;
-      };
-      root.append(el('small','', 'Vantis Vacuum Card · v'+VERSION));
-      const label = el('label','',t('Show title'));
-      const toggle = el('ha-switch');
-      toggle.checked = this.config.show_title !== false;
-      toggle.addEventListener('change',() => this.emit('show_title',toggle.checked));
-      label.append(toggle);
-      root.append(label);
-      for (const [key,caption,items,fallback] of [['size','Card size',sizes,'medium'],['theme','Theme',themes,'vantis']]) {
-        const group = el('div','choices');
-        group.setAttribute('role','group');
-        group.setAttribute('aria-label',t(caption));
-        root.append(el('div','',t(caption)),group);
-        for (const item of items) {
-          const button = el('button','',t(pretty(item)));
-          button.dataset.value = item;
-          button.setAttribute('aria-pressed',String((this.config[key] || fallback) === item));
-          button.onclick = () => {
-            for (const b of group.children) b.setAttribute('aria-pressed',String(button === b));
-            this.emit(key,item);
+      const tabs = (cls,caption,entries,selected,change) => {
+        const group = el('div',cls);
+        group.setAttribute('role','tablist');
+        group.setAttribute('aria-label',caption);
+        entries.forEach(([key,title],index) => {
+          const tab = el('button',cls === 'tabs' ? 'profile' : 'section',title);
+          tab.type = 'button';
+          tab.id = cls+'-'+index;
+          tab.dataset.value = key;
+          tab.setAttribute('role','tab');
+          tab.setAttribute('aria-selected',String(selected === key));
+          tab.setAttribute('aria-controls',cls+'-panel');
+          tab.tabIndex = selected === key ? 0 : -1;
+          const select = i => {
+            change(entries[i][0]);
+            this.draw();
+            const next = root.querySelector('.'+cls).children[i];
+            next.focus({preventScroll:true});
           };
-          group.append(button);
-        }
-      }
-      const group = el('div','choices profiles');
-      root.append(el('strong','',t('Vacuums')),group);
-      group.setAttribute('role','group');
-      group.setAttribute('aria-label',t('Edit vacuum'));
-      list.forEach((profile,index) => {
-        const button = el('button','profile',vacuumName(this._hass,profile));
-        button.setAttribute('aria-pressed',String(index === this.editIndex));
-        button.onclick = () => { this.editIndex = index; this.draw(); };
-        group.append(button);
-      });
+          tab.onclick = () => select(index);
+          tab.onkeydown = e => {
+            const n = entries.length;
+            const i = {ArrowLeft:(index+n-1)%n, ArrowRight:(index+1)%n, Home:0, End:n-1}[e.key];
+            if (i == null) return;
+            e.preventDefault();
+            select(i);
+          };
+          group.append(tab);
+        });
+        const panel = el('div');
+        panel.id = cls+'-panel';
+        panel.setAttribute('role','tabpanel');
+        panel.setAttribute('aria-labelledby',cls+'-'+entries.findIndex(([key]) => key === selected));
+        return [group,panel];
+      };
+      const top = el('div','profiles');
+      const [profilesBar,profilePanel] = tabs('tabs',t('Edit vacuum'),
+        this.items.map((p,i) => [i,t('Vacuum')+' '+(i+1)]),this.editIndex,i => this.editIndex = i);
+      const add = el('button','add-vacuum','+ '+t('Add'));
+      add.setAttribute('aria-label',t('Add vacuum'));
+      add.type = 'button';
+      add.onclick = () => this.addVacuum();
+      top.append(profilesBar,add);
+      root.append(top,profilePanel);
+      const active = profilesBar.children[this.editIndex];
+      profilesBar.scrollLeft = active.offsetLeft - profilesBar.children[0].offsetLeft -
+        (profilesBar.clientWidth - active.offsetWidth)/2;
       const warning = el('div','warning');
       warning.setAttribute('role','alert');
-      if (list.length) {
-        const add = el('ha-entity-picker','add-vacuum');
-        add.hass = this._hass;
-        add.label = t('Add vacuum');
-        add.includeDomains = ['vacuum'];
-        add.excludeEntities = list.map(p=>p.entity);
-        add.addEventListener('value-changed',event => {
-          const id = event.detail.value;
-          if (!id) return;
-          if (list.some(p => p.entity === id)) {
-            warning.textContent = t('Already added');
-            add.value = '';
-          } else if (/^vacuum\.\w+$/.test(id)) this.addVacuum(id);
-        });
-        root.append(add);
-      }
-      root.append(warning,field('name','Title'),el('strong','',t('Entities')));
-      for (const [key,[caption,...domains]] of Object.entries(fields)) {
-        const picker = el('ha-entity-picker');
+      const pickerFor = key => {
+        const [caption,...domains] = fields[key];
+        const picker = el('ha-entity-picker',key === 'entity' ? 'vacuum-picker' : key);
         picker.hass = this._hass;
         picker.label = t(caption);
         picker.includeDomains = domains;
         picker.value = editing[key] || '';
         picker.allowCustomEntity = true;
+        if (key === 'entity') picker.excludeEntities = this.items.filter(p => p !== editing && p.entity).map(p=>p.entity);
         picker.addEventListener('value-changed',e => {
+          if (this.items[this.editIndex] !== editing) return;
           const value = e.detail.value;
           if (key === 'entity') {
             if (value === editing.entity) return;
-            const duplicate = list.some((p,i) => i !== this.editIndex && p.entity === value);
+            const duplicate = this.items.some(p => p !== editing && p.entity === value);
             if (!/^vacuum\.\w+$/.test(value) || duplicate) {
               warning.textContent = t(duplicate ? 'Already added' : 'Select a vacuum entity');
               picker.value = editing.entity || '';
               return;
             }
           }
-          this.emit(key,value,true);
+          this.emit(key,value);
         });
-        root.append(picker);
-        if (key === 'progress_entity') root.append(el('small','',t('Use a percentage from 0 to 100.')));
+        return picker;
+      };
+      profilePanel.append(pickerFor('entity'),warning);
+      if (!editing.entity) profilePanel.append(el('small','',t('Select a vacuum to save this profile.')));
+      const [sections,panel] = tabs('sections',t('Card settings'),[
+        ['appearance',t('Appearance')],['entities',t('Entities')],['labels',t('Labels')]
+      ],this.section,key => this.section = key);
+      profilePanel.append(sections,panel);
+      const field = (key,caption) => {
+        const label = el('label','field',t(caption));
+        const input = el('input');
+        input.type = 'text';
+        input.name = key;
+        input.value = editing[key] ?? '';
+        input.placeholder = t(caption);
+        input.addEventListener('input',() => {
+          if (this.items[this.editIndex] === editing) this.emit(key,input.value);
+        });
+        label.append(input);
+        return label;
+      };
+      if (this.section === 'appearance') {
+        panel.append(field('name','Title'));
+        const label = el('label','switch',t('Show title'));
+        const toggle = el('ha-switch');
+        toggle.checked = editing.show_title !== false;
+        toggle.addEventListener('change',() => this.emit('show_title',toggle.checked));
+        label.append(toggle);
+        panel.append(label);
+        for (const [key,caption,items] of [['language','Language',['auto','ro','en']],['size','Card size',sizes],['theme','Theme',themes]]) {
+          const group = el('div','choices '+key);
+          group.setAttribute('role','group');
+          group.setAttribute('aria-label',t(caption));
+          panel.append(el('div','',t(caption)),group);
+          for (const item of items) {
+            const button = el('button','',item === 'ro' ? 'Română' : item === 'en' ? 'English' : t(pretty(item)));
+            button.type = 'button';
+            button.dataset.value = item;
+            button.setAttribute('aria-pressed',String(appearance(editing)[key] === item));
+            button.onclick = () => {
+              for (const b of group.children) b.setAttribute('aria-pressed',String(button === b));
+              this.emit(key,item);
+            };
+            group.append(button);
+          }
+        }
+      } else if (this.section === 'entities') {
+        for (const key of Object.keys(fields)) {
+          if (key === 'entity') continue;
+          panel.append(pickerFor(key));
+          if (key === 'progress_entity') panel.append(el('small','',t('Use a percentage from 0 to 100.')));
+        }
+      } else {
+        panel.append(el('small','',t('Leave empty to use the default label.')));
+        for (const [key,caption] of Object.entries(labels)) panel.append(field(key+'_label',caption));
       }
-      const more = el('details');
-      more.open = !!expanded;
-      more.append(el('summary','',t('Custom labels')));
-      for (const [key,caption] of Object.entries(labels)) more.append(field(key+'_label',caption));
-      root.append(more);
-      if (list.length > 1) {
-        const remove = el('button','remove',t('Remove vacuum')+' · '+vacuumName(this._hass,editing));
+      if (!editing.entity || this.items.filter(p => p.entity).length > 1) {
+        const remove = el('button','remove',editing.entity
+          ? t('Remove vacuum')+' · '+vacuumName(this._hass,editing) : t('Cancel'));
+        remove.type = 'button';
         remove.onclick = () => this.removeVacuum();
-        root.append(remove);
+        if (this.items.length > 1) profilePanel.append(remove);
       }
+      const footer = el('footer');
+      footer.append(el('small','', 'Vantis Vacuum Card · v'+VERSION));
+      root.append(footer);
     }
   }
   if (!customElements.get('vantis-vacuum-editor')) customElements.define('vantis-vacuum-editor',VantisVacuumEditor);
