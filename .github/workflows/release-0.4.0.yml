@@ -1,0 +1,28 @@
+name: Publish Vantis Vacuum Card v0.4.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-0.4.0.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the card and attach it to the HACS release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file=vantis-vacuum-card.js
+          gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
+            -H "Accept: application/vnd.github.raw+json" > "$file"
+          grep -Fxq '/* Vantis Vacuum Card v0.4.0 */' "$file"
+          node --check "$file"
+          gh release create v0.4.0 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v0.4.0" \
+            --notes "Small, medium and large layouts, a compact idle view, in-place settings, a wider front bumper and a closer map view with a fit button."
