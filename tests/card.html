@@ -40,6 +40,20 @@ card.hass = h;
 const q = sel => card.shadowRoot.querySelector(sel);
 const visible = sel => q(sel).getClientRects().length > 0;
 const height = () => q('ha-card').offsetHeight;
+function checkRound(selector) {
+  const style = getComputedStyle(q(selector));
+  check(style.borderRadius === '50%' && style.width === style.height && style.overflow === 'hidden',
+    selector+' keeps a circular outline');
+  check(style.appearance === 'none' && style.webkitTapHighlightColor === 'rgba(0, 0, 0, 0)',
+    selector+' uses custom touch feedback');
+}
+function checkIdleControls() {
+  check(!visible('.stop') && q('.stop').disabled && visible('.main') && q('.main').dataset.action === 'start',
+    'Only Play in the center while idle');
+  const play = q('.main').getBoundingClientRect(), row = q('.controls').getBoundingClientRect();
+  check(Math.abs(play.left + play.width/2 - row.left - row.width/2) < 1,'Centered Play');
+  check(visible('.settings') && visible('.dock'),'Side controls remain available');
+}
 function swipe(dx, dy=0) {
   const panel = q('.front');
   const pointer = (type,x,y) => panel.dispatchEvent(new PointerEvent(type,{
@@ -60,6 +74,8 @@ for (const width of [280,360,540]) {
       check(q('.deck').scrollWidth <= width, 'Horizontal overflow');
       check(getComputedStyle(q('.floor')).maskImage.includes('radial-gradient'),'Fade outside perspective grid');
       check(visible('.controls .stop') && !q('.panel .stop'), 'Stop belongs on front');
+      checkRound('.main');
+      checkRound('.stop');
       const buttons = [...card.shadowRoot.querySelectorAll('.controls button')];
       const rect = i => buttons[i].getBoundingClientRect();
       check(buttons.every((_,i) => !i || rect(i).left >= rect(i-1).right),'Control overlap');
@@ -70,6 +86,7 @@ for (const width of [280,360,540]) {
       swipe(-82);
       check(q('h2').textContent === 'Etaj', 'Swipe left');
       check(!visible('.stats') && !visible('.progress') && visible('.last-clean'), 'Idle view');
+      checkIdleControls();
       check(q('.vacuum-nav').children[1].getAttribute('aria-pressed') === 'true','Selected tab');
       check(q('.last-clean').getBoundingClientRect().top - q('.map-toggle').getBoundingClientRect().bottom >= 16,
         'Space between map and history');
@@ -79,6 +96,7 @@ for (const width of [280,360,540]) {
       q('.main').click();
       check(q('.main').getAttribute('aria-busy') === 'true' && q('.status').textContent === 'La stație',
         'Immediate feedback pending a real status');
+      checkRound('.main');
       q('.main').click();
       check(calls.length === before+1,'No duplicate start');
       check(calls.at(-1)[2].entity_id === 'vacuum.b','Command target');
@@ -100,12 +118,18 @@ for (const width of [280,360,540]) {
       h.states['vacuum.b'].attributes.fan_speed = 'quiet';
       card.hass = h;
       check(!q('.main').disabled && !q('.picker-trigger').disabled,'State update acknowledges command');
+      check(visible('.stop') && !q('.stop').disabled,'Stop returns during cleaning');
       q('.stop').click();
       check(calls.at(-1)[1] === 'stop' && calls.at(-1)[2].entity_id === 'vacuum.b','Stop target');
       check(q('.stop').disabled,'Pending stop');
+      checkRound('.stop');
+      h.states['vacuum.b'].state = 'idle';
+      card.hass = h;
+      checkIdleControls();
+      check(q('.stop').getAttribute('aria-busy') === 'false','Stop acknowledged');
       h.states['vacuum.b'] = vacuum('docked','Etaj');
       card.hass = h;
-      check(!q('.stop').disabled,'Stopped');
+      checkIdleControls();
 
       swipe(120);
     }
@@ -116,6 +140,14 @@ for (const status of ['off','idle','docked','stopped','standby','returning','err
   card.hass = h;
   const resting = ['off','idle','docked','stopped','standby'].includes(status);
   check(visible('.last-clean') === resting && visible('.stats') !== resting, 'State '+status);
+  if (resting) checkIdleControls();
+  if (['paused','returning','cleaning'].includes(status)) check(visible('.stop'),'Stop available during '+status);
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  check(getComputedStyle(q('.grid')).animationName === (motion && status === 'cleaning' ? 'travel' : 'none'),
+    'Floor motion during '+status);
+  if (status === 'returning' && motion) {
+    check(getComputedStyle(q('.unit')).animationName === 'approach','Robot still approaches the dock');
+  }
 }
 h.states['vacuum.a'].state = 'cleaning';
 for (const invalid of ['unknown','unavailable','','-1','101']) {

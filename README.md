@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-![Version](https://img.shields.io/badge/version-0.6.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+![Version](https://img.shields.io/badge/version-0.6.1-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
 
 Control one or more robot vacuums from a single Home Assistant dashboard card. Swipe between robots, check cleaning progress or open the map without leaving the dashboard.
 
@@ -80,7 +80,7 @@ On the dashboard, swipe left or right across the robot or map, or tap a name bel
 
 ## Controls
 
-Use the main card to start or pause, stop (`vacuum.stop`) or return to the dock. A spinner marks a pending command and blocks repeated taps on that button. If Home Assistant reports an error or the expected state is missing after 12 seconds, the card displays a message and releases the button.
+Use the main card to start or pause, stop (`vacuum.stop`) or return to the dock. At rest, Stop disappears and Play sits between Settings and Dock. A spinner marks a pending command and blocks repeated taps on that button. If Home Assistant reports an error or the expected state is missing after 12 seconds, the card displays a message and releases the button.
 
 Settings groups fan speed and cleaning modes under **Cleaning**, and child lock and voice volume under **Device**. When only one group is available, its controls open directly.
 
@@ -107,6 +107,12 @@ The settings header and the editor show the version of the JavaScript currently 
 Optional entities are discovered at runtime when a unique matching entity belongs to the same device and the frontend exposes the entity registry. Manual configuration overrides discovery.
 
 ## Changelog
+
+### 0.6.1
+
+- Keep the floor still while the robot approaches the dock.
+- Keep touch feedback inside the round buttons.
+- Hide Stop and center Play when the robot is at rest.
 
 ### 0.6.0
 
@@ -145,4 +151,4 @@ Optional entities are discovered at runtime when a unique matching entity belong
 
 ## Compatibility
 
-Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.6.0 still needs testing with a live installation.
+Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.6.1 still needs testing with a live installation.

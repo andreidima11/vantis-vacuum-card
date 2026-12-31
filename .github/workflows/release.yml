@@ -45,7 +45,7 @@ jobs:
           file=vantis-vacuum-card.js
           gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
             -H "Accept: application/vnd.github.raw+json" > "$file"
-          grep -Fxq '/* Vantis Vacuum Card v0.6.0 */' "$file"
-          gh release create v0.6.0 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Vantis Vacuum Card v0.6.0" \
-            --notes "Set up each vacuum in its own tab. Customize its language, labels and appearance. Stop is on the main card, and buttons now show when a command is waiting for confirmation. The floor fades into the distance and there is more space between the map and the last clean time."
+          grep -Fxq '/* Vantis Vacuum Card v0.6.1 */' "$file"
+          gh release create v0.6.1 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v0.6.1" \
+            --notes "The floor stays still as the robot returns to the dock. Round buttons keep their shape on tap. At rest, Stop disappears and Play moves to the center."

@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v0.6.0 */
+/* Vantis Vacuum Card v0.6.1 */
 (() => {
-  const VERSION = '0.6.0';
+  const VERSION = '0.6.1';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -230,7 +230,6 @@
     .station {display:none}
     .returning .station {display:block}
     .returning .unit {transform-origin:180px 147px; animation:approach 4s ease-in-out infinite}
-    .returning .grid {animation:travel 2.4s linear infinite reverse}
     @keyframes travel {to {background-position:0 -32px,0 -32px}}
     @keyframes pulse {50% {opacity:.2; transform:scale(1.09)}}
     @keyframes approach {
@@ -245,8 +244,10 @@
     .map-view img {position:absolute; width:100%; height:100%; object-fit:contain; transform:scale(1.12)}
     .map-view.fit img {transform:none}
     .map-status {color:var(--sub)}
-    button {background:var(--surface); color:var(--ink); font:inherit; border:1px solid var(--line);
+    button {-webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent;
+      background:var(--surface); color:var(--ink); font:inherit; border:1px solid var(--line);
       border-radius:12px; padding:0 11px; cursor:pointer; min-height:38px; touch-action:manipulation}
+    button > * {pointer-events:none}
     button:disabled {opacity:.4; cursor:default}
     button:hover:not(:disabled),button:focus-visible {border-color:var(--accent)}
     button:focus-visible,input:focus-visible {outline:2px solid var(--accent); outline-offset:-2px}
@@ -257,7 +258,6 @@
     .stats {margin:var(--gap) 0; grid-template-rows:auto auto; row-gap:3px}
     .stats small {align-self:end; font-size:11px; letter-spacing:.04em; color:var(--sub); text-transform:uppercase}
     .stats strong {font-weight:550; letter-spacing:-.025em; font-size:var(--num)}
-    .rest .controls {margin-top:var(--gap)}
     .progress {margin:0 6px var(--gap)}
     .progress-heading {display:flex; align-items:baseline; justify-content:space-between;
       gap:10px; margin-bottom:6px; font-size:12px; color:var(--sub)}
@@ -279,11 +279,12 @@
     .rest .map-toggle:not([hidden]) ~ .last-clean {margin-top:calc(var(--gap) + 10px)}
     .controls {place-items:center; --diameter:min(var(--main),22cqw); --secondary:min(var(--side),16cqw);
       grid-template-columns:1fr var(--diameter) var(--diameter) 1fr; gap:clamp(4px,2.4cqw,14px)}
-    .controls .stop {color:var(--ink); border-radius:50%; width:var(--diameter); height:var(--diameter)}
+    .rest .controls {margin-top:var(--gap); grid-template-columns:1fr var(--diameter) 1fr}
     .stop ha-icon {--mdc-icon-size:calc(var(--main)*.43)}
     @container (max-width:320px) {.controls {gap:4px}}
     .controls button,.close {display:grid; place-items:center; width:var(--secondary,var(--side)); height:var(--secondary,var(--side)); padding:0}
-    .controls .main {width:var(--diameter); height:var(--diameter); border-radius:50%; border:2px solid var(--accent);
+    .controls .main,.controls .stop {width:var(--diameter); height:var(--diameter); border-radius:50%; overflow:hidden}
+    .controls .main {border:2px solid var(--accent);
       color:var(--accent); box-shadow:0 0 17px var(--glow)}
     .main ha-icon {--mdc-icon-size:calc(var(--main)*.5)}
     .panel {position:absolute; inset:0; display:flex; flex-direction:column; padding:var(--pad); z-index:2}
@@ -845,7 +846,8 @@
       main.querySelector('ha-icon').setAttribute('icon',cleaning ? 'mdi:pause' : 'mdi:play');
       main.setAttribute('aria-label',this.tr(cleaning ? 'Pause' : 'Start'));
       main.disabled = !ok || !(f & (cleaning ? 4 : 8192));
-      q('.stop').disabled = !ok || !(f & 8);
+      q('.stop').hidden = resting;
+      q('.stop').disabled = resting || !ok || !(f & 8);
       q('.dock').disabled = !ok || !(f & 16);
       q('.stop').title = this.tr('Stop');
       q('h3').textContent = this.tr('Settings');
