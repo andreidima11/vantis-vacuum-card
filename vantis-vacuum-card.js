@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.0.0 */
+/* Vantis Vacuum Card v1.0.1 */
 (() => {
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -185,8 +185,8 @@
           <stop offset=".82" stop-color="#020911" stop-opacity=".74"/><stop offset="1" stop-color="#020911" stop-opacity="0"/>
         </radialGradient>
     `;
+  const robotShadow = prefix => `<ellipse cx="180" cy="147" rx="153" ry="53" fill="url(#${prefix}shadow)"/>`;
   const robotBody = prefix => `
-        <ellipse cx="180" cy="147" rx="153" ry="53" fill="url(#${prefix}shadow)"/>
         <ellipse cx="180" cy="145" rx="130" ry="44" fill="#172333"/>
         <path d="M46 102V140A134 45 0 0 0 314 140V102Z" fill="url(#${prefix}body)"/>
         <path d="M46 109A134 45 0 0 0 314 109" stroke="#64758a" stroke-opacity=".5" stroke-width="1.5" fill="none"/>
@@ -216,12 +216,16 @@
       </g>
       <g class="unit">
         <ellipse class="halo" cx="180" cy="147" rx="153" ry="54" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        ${robotShadow('')}
         ${robotBody('')}
       </g>
     </svg>`;
   // Both scenes share the robot's geometry. Compensate for this uniform scale
   // in the station viewport so it occupies the same pixels on either tab.
   const bayScale = 0.67;
+  const parkedPose = `translate(180 142) scale(${bayScale}) translate(-180 0)`;
+  // A full wavelength per loop keeps the current continuous at the seam.
+  const washSurface = 'M0 0' + ' q8 -5 16 0 t16 0'.repeat(11) + ' v28 H0 Z';
   const dockArt = `
     <svg viewBox="0 0 360 316" aria-hidden="true">
       <defs>
@@ -238,6 +242,16 @@
           <path d="M2 0V12" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
           <path d="M9 0V12" stroke="#617792" stroke-opacity=".13" stroke-width="4"/>
         </pattern>
+        <clipPath id="wash-basin">
+          <path d="M104 237H256L267 266Q269 271 259 271H101Q91 271 93 266Z"/>
+        </clipPath>
+        <linearGradient id="wash-depth" x2="0" y1="248" y2="272" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#163f76"/><stop offset=".62" stop-color="#178aca"/><stop offset="1" stop-color="#73ebfd"/>
+        </linearGradient>
+        <radialGradient id="wash-pearl" cx=".32" cy=".24" r=".8">
+          <stop stop-color="#fff"/><stop offset=".27" stop-color="#a7edff" stop-opacity=".85"/>
+          <stop offset=".7" stop-color="#269fe6" stop-opacity=".38"/><stop offset="1" stop-color="#77eaff"/>
+        </radialGradient>
         <radialGradient id="plinth">
           <stop stop-color="currentColor" stop-opacity=".38"/><stop offset=".72" stop-color="currentColor" stop-opacity=".17"/>
           <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
@@ -253,7 +267,30 @@
       <path d="M109 238H251L256 263H104Z" fill="#48596c"/>
       <path d="M113 243H247M112 249H248M111 255H249" stroke="#18283c" stroke-width="2"/>
       <path d="M148 231H159M201 231H212" stroke="#e3c18d" stroke-width="4" stroke-linecap="round"/>
-      <g class="parked" transform="translate(180 142) scale(${bayScale}) translate(-180 0)">${robotBody('bay-')}</g>
+      <g class="parked-shadow" transform="${parkedPose}">${robotShadow('bay-')}</g>
+      <!-- Water sits above the tray shadow and behind every part of the vacuum. -->
+      <g class="rinse">
+        <g clip-path="url(#wash-basin)">
+          <path d="M90 241H270V273H90Z" fill="url(#wash-depth)"/>
+          <g transform="translate(0 254)">
+            <path class="current" d="${washSurface}" fill="#38d7ef" fill-opacity=".54" stroke="#92f4ff" stroke-width="1.6"/>
+          </g>
+          <g transform="translate(-32 261)">
+            <path class="current counter" d="${washSurface}" fill="#1173be" fill-opacity=".62" stroke="#cefaff" stroke-width="1.8"/>
+          </g>
+          <path class="glints" opacity=".7" d="M95 267Q180 273 265 267" fill="none" stroke="#a5faff" stroke-width="2.2"
+            stroke-linecap="round" stroke-dasharray="6 7 15 11 2 7"/>
+        </g>
+        <g fill="url(#wash-pearl)" stroke="#abedff" stroke-width=".65">
+          <g transform="translate(95 259)">
+            <circle class="suds" r="5"/><circle class="suds" cx="-5" r="2.5"/><circle class="suds" cx="3" r="3.6"/>
+          </g>
+          <g class="right" transform="translate(265 259) scale(-1 1)">
+            <circle class="suds" cx="3" r="3.6"/><circle class="suds" r="5"/><circle class="suds" cx="-5" r="2.5"/>
+          </g>
+        </g>
+      </g>
+      <g class="parked" transform="${parkedPose}">${robotBody('bay-')}</g>
       <rect x="94" y="120" width="172" height="60" rx="6" fill="url(#porcelain)"/>
       <path d="M96 131H264" stroke="#7f8ea1"/>
       <path d="M96 132H264" stroke="#fff" stroke-opacity=".86"/>
@@ -268,9 +305,6 @@
       <g class="steam" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
         <path d="M67 216q-7 -8 0 -16t0 -16"/><path d="M78 212q-7 -8 0 -16t0 -16"/>
         <path d="M282 212q7 -8 0 -16t0 -16"/><path d="M293 216q7 -8 0 -16t0 -16"/>
-      </g>
-      <g class="wash-wave" fill="none" stroke="currentColor" stroke-width="3">
-        <ellipse cx="180" cy="271" rx="118" ry="24"/>
       </g>
       <g class="airflow" stroke="currentColor" stroke-linecap="round" stroke-width="4" fill="none">
         <path d="M74 241Q42 206 74 164M286 241Q318 206 286 164"/>
@@ -353,18 +387,36 @@
       margin:4px 0 var(--gap)}
     .has-station {--robot-width:min(var(--robot),calc(var(--rest) * 2.1))}
     .dock-stage svg {display:block; width:calc(var(--robot-width) / ${bayScale}); height:auto; margin:auto}
-    .dock-view:not(.occupied) .parked,.steam,.wash-wave,.airflow {display:none}
+    .dock-view:not(.occupied) .parked,.dock-view:not(.occupied) .parked-shadow,.steam,.rinse,.airflow {display:none}
     .lamp {filter:drop-shadow(0 0 3px currentColor)}
     .beacon {opacity:.45; filter:drop-shadow(0 0 4px currentColor)}
     .occupied .beacon,.fault .lamp {animation:signal 2.8s ease-in-out infinite}
     [data-task=drying] .steam {display:block}
     .steam path {animation:rise 1.9s ease-in-out infinite}
     .steam path:nth-child(even) {animation-delay:-.95s}
-    [data-task=washing] .wash-wave {display:block; transform-origin:180px 271px; animation:ripple 1.7s ease-out infinite}
+    [data-task=washing] .beacon {display:none}
+    [data-task=washing] .rinse {display:block}
+    .rinse .current {animation:current 2.3s linear infinite}
+    .rinse .counter {animation:current 1.7s linear infinite reverse}
+    .rinse .glints {animation:glint 2.8s linear infinite}
+    .suds {opacity:0; animation:float-up 2.6s linear infinite}
+    .suds:nth-child(2) {animation-delay:-.85s}
+    .suds:nth-child(3) {animation-delay:-1.7s}
+    .right > .suds:first-child {animation-delay:-.45s}
+    .right > .suds:nth-child(2) {animation-delay:-1.3s}
+    .right > .suds:nth-child(3) {animation-delay:-2.15s}
     [data-task=emptying] .airflow {display:block; stroke-dasharray:3 10; animation:flow .65s linear infinite}
     @keyframes signal {50% {opacity:.95}}
     @keyframes rise {0% {transform:translateY(12px); opacity:0} 50% {opacity:.95} 100% {transform:translateY(-13px); opacity:0}}
-    @keyframes ripple {from {transform:scale(.88); opacity:.96} to {transform:scale(1.38); opacity:0}}
+    @keyframes current {from {transform:translateX(0)} to {transform:translateX(-32px)}}
+    @keyframes glint {to {stroke-dashoffset:-48}}
+    @keyframes float-up {
+      0% {transform:translate(1px,0) scale(.35); opacity:0}
+      22% {transform:translate(-12px,-6px) scale(.8); opacity:.95}
+      52% {transform:translate(-20px,-19px) scale(1); opacity:.85}
+      78% {transform:translate(-17px,-33px) scale(.9); opacity:.62}
+      100% {transform:translate(-24px,-47px) scale(.55); opacity:0}
+    }
     @keyframes flow {to {stroke-dashoffset:-26}}
     .dock-actions {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(30%,100px),1fr)); gap:6px}
     .dock-actions:not(:empty) {margin:var(--gap) 0 6px}

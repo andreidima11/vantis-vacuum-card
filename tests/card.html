@@ -318,14 +318,24 @@ check(visible('.steam'),'Dedicated drying sensor wins');
 h.states['binary_sensor.base_mop_drying'].state = 'off';
 card.hass = h;
 check(!visible('.steam') && !visible('.remaining'),'Drying finished');
-for (const [key,id,art] of [['washing','switch.base_mop_washing','.wash-wave'],['emptying','switch.base_dust_emptying','.airflow']]) {
+for (const [key,id,art] of [['washing','switch.base_mop_washing','.rinse'],['emptying','switch.base_dust_emptying','.airflow']]) {
   command(key);
   check(calls.at(-1)[1] === 'turn_on' && calls.at(-1)[2].entity_id === id,'Switch '+key);
   h.states[id].state = 'on';
   card.hass = h;
   check(visible(art) && !q(dockField(key)).disabled,'Activity '+key);
+  if (key === 'washing') {
+    check(!visible('.beacon') && !visible('.steam') && !visible('.airflow'),'No rings or other dock effects during washing');
+    check(q('.rinse').compareDocumentPosition(q('.parked')) & Node.DOCUMENT_POSITION_FOLLOWING,'Water behind the robot');
+    check(q('.rinse [clip-path]').getAttribute('clip-path') === 'url(#wash-basin)','Water clipped to the tray');
+    const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    check(getComputedStyle(q('.rinse .current')).animationName === (motion ? 'current' : 'none'),'Water motion preference');
+    check(getComputedStyle(q('.rinse .suds')).animationName === (motion ? 'float-up' : 'none'),'Bubble motion preference');
+    if (motion) check(getComputedStyle(q('.rinse .counter')).animationDirection === 'reverse','Opposing currents');
+  }
   h.states[id].state = 'off';
   card.hass = h;
+  check(!visible(art) && visible('.beacon'),'Restore station after '+key);
 }
 q(dockField('empty_mode')+' button').click();
 q('.picker-menu').children[1].click();
