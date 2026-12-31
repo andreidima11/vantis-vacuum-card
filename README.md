@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-![Version](https://img.shields.io/badge/version-0.2.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+![Version](https://img.shields.io/badge/version-0.3.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
 
 A compact Lovelace card for robot vacuums, with an animated floor, cleaning controls and optional map view. Works with Home Assistant vacuum entities and configurable sensors and select entities.
 
@@ -21,6 +21,10 @@ type: custom:vantis-vacuum-card
 entity: vacuum.roborock
 name: Robot
 show_title: true
+theme: vantis
+# child_lock_entity: switch.robot_child_lock
+# voice_volume_entity: number.robot_voice_volume
+# last_clean_entity: sensor.robot_last_clean_end
 map_entity: image.roborock_map
 battery_entity: sensor.robot_battery
 area_entity: sensor.robot_cleaned_area
@@ -35,7 +39,21 @@ fan_speed_label: Suction
 
 Optional label keys: `battery_label`, `map_label`, `robot_label`, `mop_mode_label`, `water_level_label`, `cleaning_mode_label`. English and Romanian card labels follow the Home Assistant language; other languages fall back to English. Integration-specific options may retain their original names.
 
+## Themes
+
+- `vantis`: default dark appearance.
+- `classic`: follows Home Assistant theme variables.
+- `noctis`: follows active theme variables with dark Noctis-style fallbacks.
+
+Optional entities are discovered at runtime when a unique matching entity belongs to the same device and the frontend exposes the entity registry. Manual configuration overrides discovery.
+
 ## Changelog
+
+### 0.3.0
+- Refined robot geometry and returning animation.
+- Child lock and voice volume controls.
+- Last clean timestamp and optional device entity discovery.
+- Vantis, Classic and Noctis appearance options.
 
 ### 0.2.0
 - Floating custom cleaning menus.
@@ -48,4 +66,4 @@ Optional label keys: `battery_label`, `map_label`, `robot_label`, `mop_mode_labe
 
 ## Compatibility
 
-Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. This project is in early development; version 0.2.0 has not yet been verified on a live Home Assistant instance.
+Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. This project is in early development; version 0.3.0 has not yet been verified on a live Home Assistant instance.
