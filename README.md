@@ -12,6 +12,9 @@ entity: vacuum.your_robot
 # battery_entity: sensor.robot_battery
 # area_entity: sensor.robot_cleaned_area
 # duration_entity: sensor.robot_cleaning_time
+# mop_mode_entity: select.robot_mop_mode
+# water_level_entity: select.robot_water_level
+# cleaning_mode_entity: select.robot_cleaning_mode
 ```
 
-Prototype: state-based animations, supported start/pause/stop/dock and fan speed controls. Not yet tested on a live Home Assistant instance. Map, room selection, visual editor and localization are planned. Sensor values depend on the integration.
+Prototype: state-based animations, supported start/pause/stop/dock and fan speed controls. Not yet tested on a live Home Assistant instance. Map, room selection and localization are planned. The visual card editor allows selecting the vacuum, battery, area and duration sensors, and optional cleaning mode, mop mode and water level select entities. The gear button opens supported cleaning settings and Stop. Re-download the latest main branch in HACS to update. Sensor values depend on the integration.
