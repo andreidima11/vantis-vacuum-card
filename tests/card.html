@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vantis Vacuum Card smoke tests</title>
+<style>ha-card { display:block } body { margin:0 }</style>
+<body>
+<output id="result">Pending</output>
+<script src="../vantis-vacuum-card.js"></script>
+<script>
+const result = document.getElementById('result');
+window.onerror = (error, file, line) => { result.textContent = error + ' at ' + file + ' ' + line; };
+function check(condition, message) {
+  if (!condition) throw Error(message);
+}
+const calls = [];
+const state = (state, attributes = {}) => ({state, attributes});
+const vacuum = (status, name) => state(status, {
+  friendly_name:name, supported_features:8252, fan_speed:'turbo',
+  fan_speed_list:['quiet','turbo'], cleaned_area:12, cleaning_time:37.28,
+  last_clean_end:'2026-03-20T08:30:00Z'
+});
+const h = {
+  language:'ro-RO',
+  states:{
+    'vacuum.a':vacuum('cleaning','Parter'),
+    'vacuum.b':vacuum('docked','Etaj'),
+    'vacuum.c':vacuum('paused','Birou'),
+    'sensor.a_cleaning_progress':state('48.4',{unit_of_measurement:'%'}),
+    'sensor.b':state('82'), 'sensor.c':state('0')
+  },
+  entities:{'vacuum.a':{device_id:'a'}, 'sensor.a_cleaning_progress':{device_id:'a'}},
+  callService:(...args) => calls.push(args)
+};
+const config = {
+  entity:'vacuum.a',
+  vacuums:[{entity:'vacuum.b',progress_entity:'sensor.b'},{entity:'vacuum.c',progress_entity:'sensor.c'}]
+};
+const card = document.createElement('vantis-vacuum-card');
+document.body.append(card);
+card.hass = h;
+const q = sel => card.shadowRoot.querySelector(sel);
+const visible = sel => q(sel).getClientRects().length > 0;
+const height = () => q('ha-card').offsetHeight;
+function swipe(dx, dy=0) {
+  const panel = q('.front');
+  const pointer = (type,x,y) => panel.dispatchEvent(new PointerEvent(type,{
+    clientX:x,clientY:y,pointerId:10,button:0,isPrimary:true,pointerType:'touch',bubbles:true
+  }));
+  pointer('pointerdown',140,100);
+  pointer('pointerup',140+dx,100+dy);
+}
+card.setConfig({entity:'vacuum.a'});
+check(!visible('.vacuum-nav'),'Single vacuum should have no navigation');
+for (const width of [280,360,540]) {
+  card.style.width = width+'px';
+  for (const size of ['small','medium','large']) {
+    for (const theme of ['vantis','classic','noctis']) {
+      card.setConfig({...config,size,theme});
+      check(q('.progress-heading strong').textContent === '48%', 'Automatic progress sensor');
+      check(visible('.stats') && visible('.progress') && !visible('.last-clean'), 'Active view');
+      check(q('.deck').scrollWidth <= width, 'Horizontal overflow');
+      const activeHeight = height();
+      swipe(-14);
+      swipe(-55,110);
+      check(q('h2').textContent === 'Parter', 'Ignore short and vertical gestures');
+      swipe(-82);
+      check(q('h2').textContent === 'Etaj', 'Swipe left');
+      check(!visible('.stats') && !visible('.progress') && visible('.last-clean'), 'Idle view');
+      check(q('.vacuum-nav').children[1].getAttribute('aria-pressed') === 'true','Selected tab');
+      const idleHeight = height();
+      check(idleHeight < activeHeight, 'Compact at rest');
+      q('.main').click();
+      check(calls.at(-1)[2].entity_id === 'vacuum.b','Command target');
+      q('.settings').click();
+      q('.picker-trigger').click();
+      check(height() === idleHeight && visible('.picker-menu'), 'Settings must preserve height');
+      q('.picker-option').click();
+      check(calls.at(-1)[2].entity_id === 'vacuum.b', 'Fan target');
+      q('.close').click();
+      q('.vacuum-nav').children[2].click();
+      check(q('.progress-heading strong').textContent === '0%' && visible('.progress'), 'Zero is valid');
+      check(!visible('.last-clean') && visible('.stats'), 'Paused view');
+      swipe(120);
+      check(q('h2').textContent === 'Etaj','Swipe right');
+      swipe(120);
+    }
+  }
+}
+for (const status of ['off','idle','docked','stopped','standby','returning','error','paused','cleaning','unavailable']) {
+  h.states['vacuum.a'].state = status;
+  card.hass = h;
+  const resting = ['off','idle','docked','stopped','standby'].includes(status);
+  check(visible('.last-clean') === resting && visible('.stats') !== resting, 'State '+status);
+}
+h.states['vacuum.a'].state = 'cleaning';
+for (const invalid of ['unknown','unavailable','','-1','101']) {
+  h.states['sensor.a_cleaning_progress'].state = invalid;
+  card.hass = h;
+  check(!visible('.progress'), 'Invalid reading '+invalid);
+}
+const editor = card.constructor.getConfigElement();
+editor.hass = h;
+editor.setConfig({entity:'vacuum.a',name:'Parter'});
+let saved;
+editor.addEventListener('config-changed',e => saved = e.detail.config);
+const choose = (selector,value) => editor.shadowRoot.querySelector(selector).dispatchEvent(
+  new CustomEvent('value-changed',{detail:{value}}));
+choose('.add-vacuum','vacuum.b');
+const progress = [...editor.shadowRoot.querySelectorAll('ha-entity-picker')].find(p=>p.label==='Progres');
+progress.dispatchEvent(new CustomEvent('value-changed',{detail:{value:'sensor.b'}}));
+check(saved.vacuums[0].progress_entity === 'sensor.b' && !saved.progress_entity, 'Isolated editor profiles');
+editor.shadowRoot.querySelector('.remove').click();
+check(!saved.vacuums && saved.name === 'Parter', 'Remove additional profile');
+result.textContent = 'PASS';
+</script>

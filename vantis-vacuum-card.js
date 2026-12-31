@@ -1,15 +1,17 @@
-/* Vantis Vacuum Card v0.4.0 */
+/* Vantis Vacuum Card v0.5.0 */
 (() => {
-  const VERSION = '0.4.0';
+  const VERSION = '0.5.0';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
+  const restStates = new Set(['idle','docked','off','stopped','standby']);
   const fields = {
     entity: ['Vacuum', 'vacuum'],
     map_entity: ['Map', 'image', 'camera'],
     battery_entity: ['Battery', 'sensor'],
     area_entity: ['Area', 'sensor'],
     duration_entity: ['Duration', 'sensor'],
+    progress_entity: ['Progress', 'sensor', 'number', 'input_number'],
     last_clean_entity: ['Last clean', 'sensor'],
     mop_mode_entity: ['Mop mode', 'select'],
     water_level_entity: ['Water level', 'select'],
@@ -22,6 +24,10 @@
     if (key !== 'entity') labels[key.slice(0, -7)] = title;
   }
   const RO = {
+    Progress:'Progres', Vacuums:'Aspiratoare', 'Add vacuum':'Adaugă aspirator',
+    'Remove vacuum':'Elimină aspiratorul', 'Already added':'Aspiratorul este deja în listă',
+    'Use a percentage from 0 to 100.':'Alege un senzor care indică un procent între 0 și 100.',
+    'Edit vacuum':'Editează aspiratorul',
     'Child lock':'Blocare copii', 'Voice volume':'Volum voce', 'Last clean':'Ultima curățare',
     On:'Activat', Off:'Dezactivat', Area:'Suprafață', Duration:'Durată', 'Fan speed':'Putere',
     'Mop mode':'Mod mop', 'Water level':'Nivel apă', 'Cleaning mode':'Mod curățare',
@@ -50,6 +56,7 @@
     return node;
   };
   const patterns = {
+    progress_entity:/(?:clean(?:ing)?|curățare)[_ -]?(?:progress|progres)|(?:^|[. _])progress$/i,
     child_lock_entity:/child.lock|blocare.copii/i, voice_volume_entity:/voice.volume|volume|volum/i,
     last_clean_entity:/last.clean.*(end|finish)|last.clean\b|ultima.curățare/i,
     battery_entity:/battery|baterie/i, area_entity:/clean.*area|supraf/i,
@@ -66,10 +73,29 @@
     for (const [key, pattern] of Object.entries(patterns)) {
       if (ids[key]) continue;
       const matches = related.filter(([id]) => fields[key].slice(1).includes(id.split('.')[0])
+        && (key !== 'progress_entity' || h.states[id].attributes.unit_of_measurement === '%')
         && pattern.test(id + ' ' + (h.states[id].attributes.friendly_name || '')));
       if (matches.length === 1) ids[key] = matches[0][0];
     }
     return ids;
+  }
+
+  // Keep the existing single-robot configuration as the first profile. Other
+  // profiles never inherit the first vacuum's sensors or service targets.
+  function profiles(config) {
+    const {vacuums = [], ...first} = config;
+    const items = (vacuums || []).map(item => typeof item === 'string' ? {entity:item} : item);
+    if (first.entity) items.unshift(first);
+    return items;
+  }
+  function vacuumName(h, profile) {
+    return profile.name || h?.states[profile.entity]?.attributes.friendly_name || profile.entity;
+  }
+  function percent(sensor) {
+    if (!available(sensor)) return null;
+    const raw = String(sensor.state).trim().replace(/\s*%$/, '').replace(',', '.');
+    const n = Number(raw);
+    return raw && Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n) : null;
   }
 
   // The lid, bumper and contact shadow share the same horizontal radius and perspective.
@@ -118,9 +144,12 @@
     :host {display:block; container-type:inline-size}
     * {box-sizing:border-box}
     [hidden] {display:none!important}
-    ha-card {
+    .deck {
       --ink:#eef5ff; --sub:#a4b7ce; --line:#ffffff19; --surface:#182638;
       --base:#0c1421; --accent:#8dbfff; --mint:#84e5bb; --glow:#2277c738;
+      font:14px/1.35 var(--primary-font-family,system-ui,sans-serif);
+    }
+    ha-card {
       --pad:17px; --stage:clamp(128px,43cqw,180px); --rest:84px; --robot:46%;
       --main:58px; --side:42px; --title:18px; --num:19px; --gap:13px;
       position:relative; padding:var(--pad); border-radius:22px; border:1px solid var(--line);
@@ -128,18 +157,22 @@
       font:14px/1.35 var(--primary-font-family,system-ui,sans-serif); overflow:hidden;
       box-shadow:0 6px 22px #0002; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
     }
-    :host([data-theme=classic]) ha-card {
+    :host([data-theme=classic]) .deck {
       --ink:var(--primary-text-color,#202834); --sub:var(--secondary-text-color,#526174);
       --line:var(--divider-color,#8593a044); --base:var(--card-background-color,#fff);
       --surface:var(--secondary-background-color,#edf2f6); --accent:var(--primary-color,#1475ac);
       --mint:var(--success-color,#16835d); --glow:#2792d426;
+    }
+    :host([data-theme=classic]) ha-card {
       background:var(--ha-card-background,var(--base)); box-shadow:var(--ha-card-box-shadow,none);
       border-radius:var(--ha-card-border-radius,14px)
     }
-    :host([data-theme=noctis]) ha-card {
+    :host([data-theme=noctis]) .deck {
       --base:var(--card-background-color,#202b3d); --ink:var(--primary-text-color,#e0e9fa);
       --sub:var(--secondary-text-color,#aabbd0); --surface:var(--secondary-background-color,#2c3b50);
       --line:var(--divider-color,#36465d); --accent:var(--primary-color,#82aaff); --mint:var(--accent-color,#85dfc7);
+    }
+    :host([data-theme=noctis]) ha-card {
       background:var(--ha-card-background,var(--base)); border-radius:var(--ha-card-border-radius,18px)
     }
     :host([data-size=small]) ha-card {
@@ -204,6 +237,23 @@
     .stats {margin:var(--gap) 0; grid-template-rows:auto auto; row-gap:3px}
     .stats small {align-self:end; font-size:11px; letter-spacing:.04em; color:var(--sub); text-transform:uppercase}
     .stats strong {font-weight:550; letter-spacing:-.025em; font-size:var(--num)}
+    .rest .controls {margin-top:var(--gap)}
+    .progress {margin:0 6px var(--gap)}
+    .progress-heading {display:flex; align-items:baseline; justify-content:space-between;
+      gap:10px; margin-bottom:6px; font-size:12px; color:var(--sub)}
+    .progress-heading strong {font-weight:600; color:var(--ink)}
+    .track {height:5px; background:var(--surface); border-radius:8px; overflow:hidden}
+    .fill {height:100%; background:linear-gradient(90deg,var(--accent),var(--mint)); border-radius:inherit}
+    @media(prefers-reduced-motion:no-preference) {.fill {transition:width .4s ease}}
+    .multiple .front {touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none}
+    .vacuum-nav {display:flex; justify-content:center; flex-wrap:wrap; gap:5px;
+      padding:5px; border-radius:16px; background:var(--base); border:1px solid var(--line); margin-top:7px}
+    .vacuum-nav button {flex:1 1 auto; max-width:100%; overflow-wrap:anywhere; color:var(--sub);
+      border:1px solid transparent; background:transparent; min-height:36px; padding:6px 12px; font-size:13px}
+    .vacuum-nav button[aria-pressed=true] {background:var(--surface); color:var(--ink);
+      border-color:var(--accent); font-weight:600}
+    .vacuum-nav button[aria-pressed=true]::before {content:''; display:inline-block; margin-right:7px;
+      width:6px; height:6px; vertical-align:2px; background:var(--accent); border-radius:50%}
     .last-clean {justify-content:center; flex-wrap:wrap; font-size:12px; color:var(--sub); margin-bottom:var(--gap); gap:5px}
     .last-clean ha-icon,.map-toggle ha-icon {--mdc-icon-size:16px}
     .controls {place-items:center}
@@ -238,16 +288,27 @@
       return {entity:Object.keys(h?.states || {}).find(id => id.startsWith('vacuum.')) || 'vacuum.robot'};
     }
     getCardSize() {
-      const height = this.shadowRoot?.querySelector('ha-card')?.offsetHeight;
+      const height = this.shadowRoot?.querySelector('.deck')?.offsetHeight;
       return height ? Math.ceil(height / 50) : ({small:6, medium:7, large:9}[this.dataset.size] || 7);
     }
     getGridOptions() { return {columns:12, rows:'auto'}; }
     setConfig(c) {
-      if (!c.entity?.startsWith('vacuum.')) throw Error(this.tr('Select a vacuum entity'));
-      this.closeMenu();
-      this.config = c;
+      if (c.vacuums != null && !Array.isArray(c.vacuums)) throw Error(this.tr('Select a vacuum entity'));
+      const list = profiles(c);
+      if (!list.length || list.some(p => !/^vacuum\.\w+$/.test(p?.entity)))
+        throw Error(this.tr('Select a vacuum entity'));
+      if (new Set(list.map(p => p.entity)).size !== list.length) throw Error(this.tr('Already added'));
+      const current = list.findIndex(p => p.entity === this.config?.entity);
+      this.profiles = list.map(p => ({show_title:c.show_title, ...p}));
       this.dataset.theme = themes.includes(c.theme) ? c.theme : 'vantis';
       this.dataset.size = sizes.includes(c.size) ? c.size : 'medium';
+      this.activate(Math.max(current,0));
+    }
+    activate(index) {
+      this.closeMenu();
+      clearTimeout(this._errorTimer);
+      this._index = index;
+      this.config = this.profiles[index];
       this._showMap = false;
       this._registry = null;
       this._choices = null;
@@ -256,6 +317,44 @@
       this.render();
       this.refresh();
     }
+    bindNavigation() {
+      const count = this.profiles.length;
+      if (count < 2) return;
+      const nav = this.q('.vacuum-nav');
+      nav.hidden = false;
+      this.q('.deck').classList.add('multiple');
+      this.profiles.forEach((profile,index) => {
+        const button = el('button','vacuum-choice',vacuumName(this._hass,profile));
+        button.type = 'button';
+        button.setAttribute('aria-pressed',String(index === this._index));
+        button.onclick = event => {
+          if (index === this._index) return;
+          this.activate(index);
+          if (!event.detail) this.q('.vacuum-nav').children[index].focus({preventScroll:true});
+        };
+        nav.append(button);
+      });
+
+      // Only the front face handles horizontal gestures. The volume slider,
+      // floating menus and the dashboard's vertical scrolling keep their own events.
+      const front = this.q('.front');
+      let start;
+      front.onpointerdown = e => {
+        start = null;
+        if (!e.isPrimary || e.button !== 0 || e.target.closest('button,input')) return;
+        start = {id:e.pointerId,x:e.clientX,y:e.clientY};
+        if (front.hasPointerCapture?.(e.pointerId) === false && e.isTrusted)
+          front.setPointerCapture(e.pointerId);
+      };
+      front.onpointercancel = front.onlostpointercapture = () => { start = null; };
+      front.onpointerup = e => {
+        if (!start || e.pointerId !== start.id) return;
+        const dx = e.clientX-start.x, dy = e.clientY-start.y;
+        start = null;
+        if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy)*1.5) return;
+        this.activate((this._index + (dx < 0 ? 1 : -1) + count) % count);
+      };
+    }
     set hass(h) { this._hass = h; this.refresh(); }
     disconnectedCallback() { this.closeMenu(); clearTimeout(this._errorTimer); }
     q(selector) { return this.shadowRoot.querySelector(selector); }
@@ -263,6 +362,7 @@
     label(key) { return this.config[key+'_label'] || this.tr(labels[key]); }
     render() {
       this.shadowRoot.innerHTML = `<style>${css}</style>
+        <div class="deck">
         <ha-card>
           <div class="front">
             <header>
@@ -271,13 +371,19 @@
             </header>
             <div class="scene">${artwork}</div>
             <div class="map-view" hidden>
-              <img hidden><small class="map-status"></small>
+              <img hidden draggable="false"><small class="map-status"></small>
               <button class="fit-toggle"><ha-icon></ha-icon></button>
             </div>
             <button class="map-toggle" hidden><ha-icon></ha-icon><span></span></button>
             <div class="stats">
               <small></small><small></small><small></small>
               <strong class="area"></strong><strong class="duration"></strong><strong class="speed"></strong>
+            </div>
+            <div class="progress" hidden>
+              <div class="progress-heading"><span id="progress-label"></span><strong></strong></div>
+              <div class="track" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100">
+                <div class="fill"></div>
+              </div>
             </div>
             <div class="last-clean" hidden><ha-icon icon="mdi:history"></ha-icon><span></span></div>
             <div class="controls">
@@ -299,7 +405,10 @@
           </section>
           <div class="picker-menu" hidden></div>
           <p class="error-text" role="alert"></p>
-        </ha-card>`;
+        </ha-card>
+        <nav class="vacuum-nav" hidden></nav>
+        </div>`;
+      this.bindNavigation();
       this.q('.settings').onclick = () => this.settings(true);
       this.q('.close').onclick = () => this.settings(false);
       this.q('.map-toggle').onclick = () => {
@@ -418,6 +527,7 @@
       try {
         await this._hass.callService(domain,action,{entity_id,...data});
       } catch (e) {
+        if (this.q('.error-text') !== error) return;
         error.textContent = e?.message || this.tr('Command failed');
         clearTimeout(this._errorTimer);
         this._errorTimer = setTimeout(() => { error.textContent = ''; },4500);
@@ -531,8 +641,15 @@
       const v = h.states[c.entity], a = v?.attributes || {}, state = v?.state || 'unavailable';
       const cleaning = state === 'cleaning', f = a.supported_features || 0, ok = available(v);
       const q = s => this.q(s);
-      q('ha-card').classList.toggle('rest',['idle','docked','off','stopped','standby'].includes(state));
-      q('h2').textContent = c.name || a.friendly_name || c.entity;
+      const resting = restStates.has(state);
+      q('ha-card').classList.toggle('rest',resting);
+      q('h2').textContent = vacuumName(h,c);
+      const nav = q('.vacuum-nav');
+      nav.setAttribute('aria-label',this.tr('Vacuums'));
+      Array.from(nav.children).forEach((button,index) => {
+        const text = vacuumName(h,this.profiles[index]);
+        if (button.textContent !== text) button.textContent = text;
+      });
       q('h2').hidden = c.show_title === false;
       q('.status').textContent = state === 'returning' && lang(h) === 'en' ? 'Returning to dock' : pretty(this.tr(state));
       q('.scene').className = 'scene '+state;
@@ -545,6 +662,7 @@
       };
       q('.battery span').textContent = (c.battery_label ? c.battery_label+' ' : '')+
         sensor('battery_entity',a.battery_level == null ? '—' : a.battery_level+'%');
+      q('.stats').hidden = resting;
       q('.area').textContent = sensor('area_entity',a.cleaned_area);
       const ds = h.states[this.ids.duration_entity];
       const dv = available(ds) ? ds.state : a.cleaning_time;
@@ -554,9 +672,17 @@
       q('.stats').querySelectorAll('small').forEach((caption,i) => {
         caption.textContent = this.label(['area','duration','fan_speed'][i]);
       });
+      const progress = !resting && ok ? percent(h.states[this.ids.progress_entity]) : null;
+      q('.progress').hidden = progress == null;
+      if (progress != null) {
+        q('.progress-heading span').textContent = this.label('progress');
+        q('.progress-heading strong').textContent = progress+'%';
+        q('.track').setAttribute('aria-valuenow',String(progress));
+        q('.fill').style.width = progress+'%';
+      }
       const raw = h.states[this.ids.last_clean_entity]?.state || a.last_clean_end || a.last_clean;
       const date = new Date(raw || '');
-      q('.last-clean').hidden = !Number.isFinite(date.getTime());
+      q('.last-clean').hidden = !resting || !Number.isFinite(date.getTime());
       if (!q('.last-clean').hidden) {
         const time = date.toLocaleString(lang(h),{dateStyle:'medium',timeStyle:'short'});
         q('.last-clean span').textContent = this.label('last_clean')+' · '+time;
@@ -578,7 +704,11 @@
 
   class VantisVacuumEditor extends HTMLElement {
     setConfig(c) {
-      this.config = {...c};
+      const [first, ...others] = profiles(c);
+      this.config = {...c, ...first};
+      if (others.length) this.config.vacuums = others;
+      else delete this.config.vacuums;
+      this.editIndex = Math.min(this.editIndex || 0, others.length);
       this.draw();
     }
     set hass(h) {
@@ -587,12 +717,43 @@
       if (!this.shadowRoot || old !== lang(h)) this.draw();
       else this.shadowRoot.querySelectorAll('ha-entity-picker').forEach(p => p.hass = h);
     }
-    emit(key,value) {
-      const config = {...this.config};
-      if (value == null || value === '') delete config[key];
-      else config[key] = value;
+    save(config) {
       this.config = config;
       this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}));
+    }
+    emit(key,value,local = false) {
+      const config = {...this.config};
+      const extra = local && this.editIndex > 0;
+      const target = extra ? {...config.vacuums[this.editIndex-1]} : config;
+      if (value == null || value === '') delete target[key];
+      else target[key] = value;
+      if (extra) {
+        config.vacuums = [...config.vacuums];
+        config.vacuums[this.editIndex-1] = target;
+      }
+      this.save(config);
+      if (key === 'name' || key === 'entity') this.draw();
+    }
+    addVacuum(id) {
+      const config = {...this.config, vacuums:[...(this.config.vacuums || []),{entity:id}]};
+      this.editIndex = config.vacuums.length;
+      this.save(config);
+      this.draw();
+    }
+    removeVacuum() {
+      const config = {...this.config};
+      const others = [...config.vacuums];
+      if (this.editIndex === 0) {
+        // Promote the next vacuum without carrying over the removed robot's controls.
+        for (const key of [...Object.keys(fields),'name','duration_unit',...Object.keys(labels).map(k=>k+'_label')])
+          delete config[key];
+        Object.assign(config,others.shift());
+      } else others.splice(this.editIndex-1,1);
+      if (others.length) config.vacuums = others;
+      else delete config.vacuums;
+      this.editIndex = Math.max(0,this.editIndex-1);
+      this.save(config);
+      this.draw();
     }
     draw() {
       if (!this.config) return;
@@ -608,16 +769,22 @@
           background:var(--secondary-background-color); color:var(--primary-text-color); border:1px solid var(--divider-color)}
         button[aria-pressed=true] {border-color:var(--primary-color); box-shadow:inset 0 0 0 1px var(--primary-color)}
         small {color:var(--secondary-text-color)}
+        .profiles {flex-wrap:wrap}
+        .profiles button {min-width:90px; overflow-wrap:anywhere}
+        .remove {color:var(--error-color); padding-inline:12px}
+        .warning {color:var(--error-color)}
       </style>`;
       const t = key => translate(this._hass,key);
+      const list = profiles(this.config);
+      const editing = list[this.editIndex] || {};
       const field = (key,caption) => {
         const input = el('ha-textfield');
         input.label = t(caption);
-        input.value = this.config[key] || '';
-        input.addEventListener('change',() => this.emit(key,input.value));
+        input.value = editing[key] || '';
+        input.addEventListener('change',() => this.emit(key,input.value,true));
         return input;
       };
-      root.append(el('small','', 'Vantis Vacuum Card · v'+VERSION),field('name','Title'));
+      root.append(el('small','', 'Vantis Vacuum Card · v'+VERSION));
       const label = el('label','',t('Show title'));
       const toggle = el('ha-switch');
       toggle.checked = this.config.show_title !== false;
@@ -640,22 +807,68 @@
           group.append(button);
         }
       }
-      root.append(el('strong','',t('Entities')));
+      const group = el('div','choices profiles');
+      root.append(el('strong','',t('Vacuums')),group);
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label',t('Edit vacuum'));
+      list.forEach((profile,index) => {
+        const button = el('button','profile',vacuumName(this._hass,profile));
+        button.setAttribute('aria-pressed',String(index === this.editIndex));
+        button.onclick = () => { this.editIndex = index; this.draw(); };
+        group.append(button);
+      });
+      const warning = el('div','warning');
+      warning.setAttribute('role','alert');
+      if (list.length) {
+        const add = el('ha-entity-picker','add-vacuum');
+        add.hass = this._hass;
+        add.label = t('Add vacuum');
+        add.includeDomains = ['vacuum'];
+        add.excludeEntities = list.map(p=>p.entity);
+        add.addEventListener('value-changed',event => {
+          const id = event.detail.value;
+          if (!id) return;
+          if (list.some(p => p.entity === id)) {
+            warning.textContent = t('Already added');
+            add.value = '';
+          } else if (/^vacuum\.\w+$/.test(id)) this.addVacuum(id);
+        });
+        root.append(add);
+      }
+      root.append(warning,field('name','Title'),el('strong','',t('Entities')));
       for (const [key,[caption,...domains]] of Object.entries(fields)) {
         const picker = el('ha-entity-picker');
         picker.hass = this._hass;
         picker.label = t(caption);
         picker.includeDomains = domains;
-        picker.value = this.config[key] || '';
+        picker.value = editing[key] || '';
         picker.allowCustomEntity = true;
-        picker.addEventListener('value-changed',e => this.emit(key,e.detail.value));
+        picker.addEventListener('value-changed',e => {
+          const value = e.detail.value;
+          if (key === 'entity') {
+            if (value === editing.entity) return;
+            const duplicate = list.some((p,i) => i !== this.editIndex && p.entity === value);
+            if (!/^vacuum\.\w+$/.test(value) || duplicate) {
+              warning.textContent = t(duplicate ? 'Already added' : 'Select a vacuum entity');
+              picker.value = editing.entity || '';
+              return;
+            }
+          }
+          this.emit(key,value,true);
+        });
         root.append(picker);
+        if (key === 'progress_entity') root.append(el('small','',t('Use a percentage from 0 to 100.')));
       }
       const more = el('details');
       more.open = !!expanded;
       more.append(el('summary','',t('Custom labels')));
       for (const [key,caption] of Object.entries(labels)) more.append(field(key+'_label',caption));
       root.append(more);
+      if (list.length > 1) {
+        const remove = el('button','remove',t('Remove vacuum')+' · '+vacuumName(this._hass,editing));
+        remove.onclick = () => this.removeVacuum();
+        root.append(remove);
+      }
     }
   }
   if (!customElements.get('vantis-vacuum-editor')) customElements.define('vantis-vacuum-editor',VantisVacuumEditor);

@@ -1,8 +1,8 @@
 # Vantis Vacuum Card
 
-![Version](https://img.shields.io/badge/version-0.4.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+![Version](https://img.shields.io/badge/version-0.5.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
 
-A compact Lovelace card for robot vacuums, with an animated floor, cleaning controls and optional map view. Works with Home Assistant vacuum entities and configurable sensors and select entities.
+Control one or more robot vacuums from a single Home Assistant dashboard card. Swipe between robots, check cleaning progress or open the map without leaving the dashboard.
 
 ![Vantis Vacuum Card — illustrative preview](assets/preview.svg)
 
@@ -30,6 +30,7 @@ map_entity: image.roborock_map
 battery_entity: sensor.robot_battery
 area_entity: sensor.robot_cleaned_area
 duration_entity: sensor.robot_cleaning_time
+progress_entity: sensor.robot_cleaning_progress
 mop_mode_entity: select.robot_mop_mode
 water_level_entity: select.robot_water_level
 cleaning_mode_entity: select.robot_cleaning_mode
@@ -39,6 +40,35 @@ fan_speed_label: Suction
 ```
 
 Optional label keys: `battery_label`, `map_label`, `robot_label`, `mop_mode_label`, `water_level_label`, `cleaning_mode_label`. English and Romanian card labels follow the Home Assistant language; other languages fall back to English. Integration-specific options may retain their original names.
+
+## Multiple vacuums
+
+In the visual editor, use **Add vacuum** to select another robot. Tap its name in the editor to configure its sensors, map, controls and labels. Size, theme and title visibility apply to the whole card. Removing a vacuum from the card leaves the device in Home Assistant.
+
+The original `entity` stays first. Add the other robots under `vacuums`. Each entry accepts the same entity and label settings. A single vacuum needs no list.
+
+```yaml
+type: custom:vantis-vacuum-card
+entity: vacuum.downstairs
+name: Downstairs
+progress_entity: sensor.downstairs_cleaning_progress
+last_clean_entity: sensor.downstairs_last_clean_end
+vacuums:
+  - entity: vacuum.upstairs
+    name: Upstairs
+    progress_entity: sensor.upstairs_cleaning_progress
+    last_clean_entity: sensor.upstairs_last_clean_end
+  - entity: vacuum.office
+    name: Office
+```
+
+On the dashboard, swipe left or right across the robot or map, or tap a name below the card. The highlighted name identifies the target for commands. Switching vacuums closes settings and returns to the robot view. Selection stays local to the card and resets to the first vacuum on page reload.
+
+## Progress and cleaning history
+
+Set **Progress** (`progress_entity`) to a percentage from 0 to 100. You can use a `sensor`, `number` or `input_number`. A unique matching percentage sensor on the same device is picked up automatically. Use `progress_label` to rename the bar. Missing, invalid and out-of-range readings hide it.
+
+At rest the card hides area, duration, fan speed and progress. It shows the last clean time if available. In every other state the last clean time is hidden.
 
 ## Layout
 
@@ -57,6 +87,12 @@ The settings header and the editor show the version of the JavaScript currently 
 Optional entities are discovered at runtime when a unique matching entity belongs to the same device and the frontend exposes the entity registry. Manual configuration overrides discovery.
 
 ## Changelog
+
+### 0.5.0
+
+- Add multiple vacuum profiles in the visual editor or YAML.
+- Swipe between robots or tap the name of the one you want to control.
+- Show a progress bar for the selected vacuum and reserve the last clean time for the compact idle view.
 
 ### 0.4.0
 
@@ -82,4 +118,4 @@ Optional entities are discovered at runtime when a unique matching entity belong
 
 ## Compatibility
 
-Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. This project is in early development; version 0.4.0 has not yet been verified on a live Home Assistant instance.
+Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. This project is in early development; version 0.5.0 has not yet been verified on a live Home Assistant instance.
