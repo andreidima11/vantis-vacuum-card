@@ -35,7 +35,8 @@ jobs:
             args=(--window-size="824,$height" --force-device-scale-factor=2 --virtual-time-budget=500)
             url="file://$PWD/tests/preview.html#$view"
             "${chrome[@]}" "${args[@]}" --dump-dom "$url" > "$view.html"
-            grep -q 'body data-ready="true"' "$view.html"
+            grep '<body' "$view.html"
+            grep -q 'data-ready="true"' "$view.html"
             "${chrome[@]}" "${args[@]}" --screenshot="$view.png" "$url"
             test -s "$view.png"
           done

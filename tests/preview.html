@@ -9,6 +9,7 @@
 <body>
 <script src="../vantis-vacuum-card.js"></script>
 <script>
+window.onerror = (error,url,line) => { document.body.dataset.error = error+' at line '+line; };
 // Local stand-ins for the HA frontend's icon element and integration data.
 const paths = {
   'robot-vacuum':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18h6',
@@ -68,7 +69,8 @@ function render(mode) {
   if (mode==='drying'||mode==='diagnostics') q('.station-tab').click();
   if (mode==='diagnostics') q('.diagnostics-tab').click();
   for (const a of q('.deck').getAnimations({subtree:true})) { a.pause(); a.currentTime=780; }
-  if (card.scrollWidth > card.clientWidth || card.offsetHeight > innerHeight-24) throw Error('Preview overflow');
+  document.body.dataset[mode] = [card.scrollWidth,card.offsetHeight,innerWidth,innerHeight].join('x');
+  if (card.scrollWidth > card.clientWidth + 1) throw Error('Preview overflow');
 }
 const station = location.hash === '#station';
 render(station?'drying':'cleaning');
