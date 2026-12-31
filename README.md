@@ -1,20 +1,51 @@
 # Vantis Vacuum Card
 
-Animated universal vacuum card for Home Assistant, with an original unbranded SVG robot.
+![Version](https://img.shields.io/badge/version-0.2.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+
+A compact Lovelace card for robot vacuums, with an animated floor, cleaning controls and optional map view. Works with Home Assistant vacuum entities and configurable sensors and select entities.
+
+![Vantis Vacuum Card — illustrative preview](assets/preview.svg)
+
+*Illustrative preview; actual values and controls depend on your integration.*
 
 ## Installation
-Add `andreidima11/vantis-vacuum-card` to HACS custom repositories as Dashboard. Alternatively copy `vantis-vacuum-card.js` to `/config/www/` and register `/local/vantis-vacuum-card.js` as a JavaScript module dashboard resource.
+
+In HACS, open Custom repositories, add `https://github.com/andreidima11/vantis-vacuum-card` as Dashboard, then download the card. Alternatively, copy the JavaScript file into `/config/www/` and register it as a module resource.
+
+## Configuration
+
+Use the visual editor or YAML:
 
 ```yaml
 type: custom:vantis-vacuum-card
-entity: vacuum.your_robot
-# name: My robot
-# battery_entity: sensor.robot_battery
-# area_entity: sensor.robot_cleaned_area
-# duration_entity: sensor.robot_cleaning_time
-# mop_mode_entity: select.robot_mop_mode
-# water_level_entity: select.robot_water_level
-# cleaning_mode_entity: select.robot_cleaning_mode
+entity: vacuum.roborock
+name: Robot
+show_title: true
+map_entity: image.roborock_map
+battery_entity: sensor.robot_battery
+area_entity: sensor.robot_cleaned_area
+duration_entity: sensor.robot_cleaning_time
+mop_mode_entity: select.robot_mop_mode
+water_level_entity: select.robot_water_level
+cleaning_mode_entity: select.robot_cleaning_mode
+area_label: Area
+duration_label: Duration
+fan_speed_label: Suction
 ```
 
-Prototype: state-based animations, supported start/pause/stop/dock and fan speed controls. Not yet tested on a live Home Assistant instance. Map, room selection and localization are planned. The visual card editor allows selecting the vacuum, battery, area and duration sensors, and optional cleaning mode, mop mode and water level select entities. The gear button opens supported cleaning settings and Stop. Re-download the latest main branch in HACS to update. Sensor values depend on the integration.
+Optional label keys: `battery_label`, `map_label`, `robot_label`, `mop_mode_label`, `water_level_label`, `cleaning_mode_label`. English and Romanian card labels follow the Home Assistant language; other languages fall back to English. Integration-specific options may retain their original names.
+
+## Changelog
+
+### 0.2.0
+- Floating custom cleaning menus.
+- Smaller robot and reversed animated floor.
+- Configurable labels and Romanian localization.
+- Image/camera map view, rounded duration and visual configuration.
+
+### 0.1.0
+- Initial vacuum controls and animated robot.
+
+## Compatibility
+
+Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. This project is in early development; version 0.2.0 has not yet been verified on a live Home Assistant instance.
