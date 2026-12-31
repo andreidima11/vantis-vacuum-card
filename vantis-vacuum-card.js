@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v0.6.2 */
+/* Vantis Vacuum Card v0.7.0 */
 (() => {
-  const VERSION = '0.6.2';
+  const VERSION = '0.7.0';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -20,11 +20,67 @@
     child_lock_entity: ['Child lock', 'switch'],
     voice_volume_entity: ['Voice volume', 'number']
   };
+  // Dock controls are scoped to one vacuum. Never infer them from the robot's name.
+  const dockFields = {
+    dock_emptying_entity: ['Dust emptying', 'delete-outline', /dust_emptying|empty_dustbin/, 'switch','button'],
+    dock_drying_entity: ['Mop drying', 'heat-wave', /mop_drying$|dry_mop$/, 'switch','button'],
+    dock_washing_entity: ['Mop washing', 'water-outline', /mop_washing$|wash_mop$/, 'switch','button'],
+    dock_child_lock_entity: ['Child lock', 'lock-outline', /child_lock$/, 'switch'],
+    dock_empty_mode_entity: ['Empty mode', 'tune-variant', /empty_mode$|emptying_mode$/, 'select'],
+    dock_clean_water_entity: ['Clean water box', 'water-check-outline', /clean_water_(box|tank)/, 'binary_sensor','sensor'],
+    dock_fluid_entity: ['Cleaning fluid', 'spray-bottle', /cleaning_fluid|detergent/, 'binary_sensor','sensor'],
+    dock_dirty_water_entity: ['Dirty water box', 'water-alert-outline', /dirty_water_(box|tank)/, 'binary_sensor','sensor'],
+    dock_error_entity: ['Dock error', 'alert-circle-outline', /dock_error$/, 'sensor','binary_sensor'],
+    dock_drying_status_entity: ['Drying status', 'heat-wave', /mop_drying(_status)?$/, 'binary_sensor','sensor'],
+    dock_drying_time_entity: ['Drying time left', 'timer-outline', /drying_(remaining_time|time_left)/, 'sensor'],
+    dock_strainer_entity: ['Strainer time left', 'filter-outline', /strainer_(time_left|remaining_time)/, 'sensor'],
+    dock_resolve_entity: ['Resolve dock error', 'check-circle-outline', /resolve_dock_error$/, 'button']
+  };
+  const dockKeys = Object.keys(dockFields);
+  const dockActions = ['dock_emptying_entity','dock_drying_entity','dock_washing_entity'];
+  const isDiagnostic = key => dockFields[key][3].includes('sensor') || key === 'dock_resolve_entity';
+  function fillDock(h,profile) {
+    const device = id => h?.entities?.[id]?.device_id;
+    const devices = new Set(dockKeys.map(key => device(profile[key])).filter(Boolean));
+    if (devices.size !== 1) return 0;
+    const related = Object.keys(h.states).filter(id => devices.has(device(id)));
+    let count = 0;
+    for (const [key,[,,pattern,...domains]] of Object.entries(dockFields)) {
+      if (profile[key]) continue;
+      const matches = related.filter(id => domains.includes(id.split('.')[0]) &&
+        (pattern.test(h.entities[id].translation_key || '') || pattern.test(id)));
+      if (matches.length === 1) {
+        profile[key] = matches[0];
+        count++;
+      }
+    }
+    return count;
+  }
   const labels = {fan_speed:'Fan speed', robot:'Robot'};
   for (const [key, [title]] of Object.entries(fields)) {
     if (key !== 'entity') labels[key.slice(0, -7)] = title;
   }
+  for (const key of dockKeys) labels[key.slice(0,-7)] = dockFields[key][0];
+  const dockRunning = s => available(s) && ['on','running','active','drying','washing','emptying'].includes(s.state.toLowerCase());
   const RO = {
+    returning_home:'Revenire la stație', going_home:'Revenire la stație', returning_to_base:'Revenire la stație',
+    returning_to_charge:'Revenire la stație', going_to_wash_the_mop:'Merge la spălarea mopului',
+    charging_complete:'Încărcare completă', washing_the_mop:'Spală mopul', emptying_the_bin:'Golește recipientul',
+    Station:'Stație', 'Add dock':'Adaugă stație', 'Show dock':'Afișează stația', 'Dock name':'Numele stației',
+    'Fill from device':'Completează de pe dispozitiv',
+    'Select one dock entity first. Only unique matches from the same device are added.':'Alege întâi o entitate a stației. Se completează doar potrivirile unice de pe același dispozitiv.',
+    'No additional matches':'Nicio potrivire suplimentară', 'Entities added':'Entități adăugate',
+    Controls:'Comenzi', Diagnostics:'Diagnostic', 'Dust emptying':'Golire praf', 'Mop drying':'Uscare mop',
+    'Mop washing':'Spălare mop', 'Empty mode':'Mod de golire', 'Clean water box':'Rezervor apă curată',
+    'Dirty water box':'Rezervor apă murdară', 'Cleaning fluid':'Soluție de curățare', 'Dock error':'Eroare stație',
+    'Drying status':'Stare uscare', 'Drying time left':'Timp de uscare rămas', 'Strainer time left':'Timp rămas sită',
+    'Resolve dock error':'Rezolvă eroarea stației', 'Robot docked':'Robot andocat', 'Robot away':'Robot plecat',
+    'Docking status unknown':'Andocare necunoscută', 'Dock needs attention':'Verifică stația',
+    'Configure dock entities in the card editor.':'Adaugă entitățile stației în editorul cardului.',
+    Press:'Apasă', Running:'Rulează', Inactive:'Inactiv', Attention:'Verifică', smart:'Inteligent',
+    light:'Redus', max_power:'Putere maximă', balanced_mode:'Echilibrat', strong:'Puternic',
+    clean_water_box_empty:'Rezervorul de apă curată este gol', dirty_water_box_full:'Rezervorul de apă murdară este plin',
+    dust_bag_full:'Sac de praf plin', water_tank_empty:'Rezervor gol', empty:'Gol', full:'Plin',
     Status:'Stare', charging:'Se încarcă', washing_mop:'Spală mopul', drying_mop:'Usucă mopul',
     emptying_dustbin:'Golește recipientul', returning_to_dock:'Revenire la stație', Language:'Limbă', Auto:'Automat', Appearance:'Aspect', Labels:'Etichete',
     Cleaning:'Curățare', Device:'Dispozitiv', 'Card settings':'Setări card',
@@ -116,21 +172,41 @@
   }
 
   // The lid, bumper and contact shadow share the same horizontal radius and perspective.
-  const artwork = `
-    <div class="floor"><div class="grid"></div></div>
-    <svg viewBox="0 0 360 224" aria-hidden="true">
-      <defs>
-        <linearGradient id="lid" x1=".2" y1="0" x2=".8" y2="1">
+  const robotDefs = prefix => `
+        <linearGradient id="${prefix}lid" x1=".2" y1="0" x2=".8" y2="1">
           <stop stop-color="#f6f9ff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#c1cddc"/>
         </linearGradient>
-        <linearGradient id="body">
+        <linearGradient id="${prefix}body">
           <stop stop-color="#8294aa"/><stop offset=".12" stop-color="#d0dae6"/>
           <stop offset=".32" stop-color="#f3f6fa"/><stop offset=".72" stop-color="#c3cfde"/>
           <stop offset="1" stop-color="#758aa2"/>
         </linearGradient>
-        <radialGradient id="shadow"><stop stop-color="#020911" stop-opacity=".96"/>
+        <radialGradient id="${prefix}shadow"><stop stop-color="#020911" stop-opacity=".96"/>
           <stop offset=".82" stop-color="#020911" stop-opacity=".74"/><stop offset="1" stop-color="#020911" stop-opacity="0"/>
         </radialGradient>
+    `;
+  const robotBody = prefix => `
+        <ellipse cx="180" cy="147" rx="153" ry="53" fill="url(#${prefix}shadow)"/>
+        <ellipse cx="180" cy="145" rx="130" ry="44" fill="#172333"/>
+        <path d="M46 102V140A134 45 0 0 0 314 140V102Z" fill="url(#${prefix}body)"/>
+        <path d="M46 109A134 45 0 0 0 314 109" stroke="#64758a" stroke-opacity=".5" stroke-width="1.5" fill="none"/>
+        <ellipse cx="180" cy="102" rx="134" ry="45" fill="url(#${prefix}lid)" stroke="#fff" stroke-width="2"/>
+        <ellipse cx="180" cy="102" rx="121" ry="40" fill="none" stroke="#a8b8cb" stroke-width="1.4"/>
+        <ellipse cx="180" cy="89" rx="37" ry="13" fill="#29394a"/>
+        <path d="M143 73V83A37 12 0 0 0 217 83V73Z" fill="url(#${prefix}body)"/>
+        <ellipse cx="180" cy="73" rx="37" ry="12" fill="url(#${prefix}lid)" stroke="#fff" stroke-width="1.6"/>
+        <rect x="162" y="114" width="36" height="7" rx="3.5" fill="#afbecd"/>
+        <rect x="171" y="116" width="18" height="3" rx="1.5" fill="#f3faff"/>
+        <rect x="136" y="158" width="88" height="21" rx="10" fill="#152131" stroke="#77899e"/>
+        <circle cx="180" cy="168.5" r="7.5" fill="#364b64"/><circle cx="180" cy="168.5" r="4" fill="#081322"/>
+        <circle cx="182" cy="167" r="1.6" fill="#a5dfff"/>
+        <path d="M147 168H156M204 168H213" stroke="#526982" stroke-width="3" stroke-linecap="round"/>
+    `;
+  const artwork = `
+    <div class="floor"><div class="grid"></div></div>
+    <svg viewBox="0 0 360 224" aria-hidden="true">
+      <defs>
+        ${robotDefs('')}
       </defs>
       <g class="station">
         <rect x="106" y="12" width="148" height="67" rx="14" fill="#758aa2"/>
@@ -140,21 +216,63 @@
       </g>
       <g class="unit">
         <ellipse class="halo" cx="180" cy="147" rx="153" ry="54" fill="none" stroke="currentColor" stroke-width="2.5"/>
-        <ellipse cx="180" cy="147" rx="153" ry="53" fill="url(#shadow)"/>
-        <ellipse cx="180" cy="145" rx="130" ry="44" fill="#172333"/>
-        <path d="M46 102V140A134 45 0 0 0 314 140V102Z" fill="url(#body)"/>
-        <path d="M46 109A134 45 0 0 0 314 109" stroke="#64758a" stroke-opacity=".5" stroke-width="1.5" fill="none"/>
-        <ellipse cx="180" cy="102" rx="134" ry="45" fill="url(#lid)" stroke="#fff" stroke-width="2"/>
-        <ellipse cx="180" cy="102" rx="121" ry="40" fill="none" stroke="#a8b8cb" stroke-width="1.4"/>
-        <ellipse cx="180" cy="89" rx="37" ry="13" fill="#29394a"/>
-        <path d="M143 73V83A37 12 0 0 0 217 83V73Z" fill="url(#body)"/>
-        <ellipse cx="180" cy="73" rx="37" ry="12" fill="url(#lid)" stroke="#fff" stroke-width="1.6"/>
-        <rect x="162" y="114" width="36" height="7" rx="3.5" fill="#afbecd"/>
-        <rect x="171" y="116" width="18" height="3" rx="1.5" fill="#f3faff"/>
-        <rect x="136" y="158" width="88" height="21" rx="10" fill="#152131" stroke="#77899e"/>
-        <circle cx="180" cy="168.5" r="7.5" fill="#364b64"/><circle cx="180" cy="168.5" r="4" fill="#081322"/>
-        <circle cx="182" cy="167" r="1.6" fill="#a5dfff"/>
-        <path d="M147 168H156M204 168H213" stroke="#526982" stroke-width="3" stroke-linecap="round"/>
+        ${robotBody('')}
+      </g>
+    </svg>`;
+  // A low tray, recessed charging bay and two removable tanks. Reuse the
+  // robot's geometry with a shallower viewing angle inside the bay.
+  const dockArt = `
+    <svg viewBox="0 0 360 316" aria-hidden="true">
+      <defs>
+        ${robotDefs('bay-')}
+        <linearGradient id="porcelain">
+          <stop stop-color="#8696ac"/><stop offset=".045" stop-color="#cedae7"/>
+          <stop offset=".17" stop-color="#f8fbff"/><stop offset=".4" stop-color="#edf2f8"/>
+          <stop offset=".76" stop-color="#d4deeb"/><stop offset=".95" stop-color="#b2c1d3"/><stop offset="1" stop-color="#8496ac"/>
+        </linearGradient>
+        <linearGradient id="cavity" x2="0" y2="1">
+          <stop stop-color="#070f1c"/><stop offset=".8" stop-color="#47586d"/><stop offset="1" stop-color="#7286a0"/>
+        </linearGradient>
+        <pattern id="flutes" patternUnits="userSpaceOnUse" width="13" height="12">
+          <path d="M2 0V12" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+          <path d="M9 0V12" stroke="#617792" stroke-opacity=".13" stroke-width="4"/>
+        </pattern>
+        <radialGradient id="plinth">
+          <stop stop-color="currentColor" stop-opacity=".38"/><stop offset=".72" stop-color="currentColor" stop-opacity=".17"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="180" cy="271" rx="178" ry="45" fill="url(#plinth)"/>
+      <ellipse class="beacon" cx="180" cy="271" rx="139" ry="32" fill="none" stroke="currentColor" stroke-width="2"/>
+      <ellipse cx="180" cy="268" rx="112" ry="23" fill="url(#bay-shadow)"/>
+      <rect x="94" y="46" width="172" height="208" rx="12" fill="url(#porcelain)"/>
+      <path d="M100 199H260V251H100Z" fill="url(#cavity)"/>
+      <path d="M97 241H263L273 269Q273 278 261 279H99Q87 278 87 269Z" fill="url(#bay-body)"/>
+      <path d="M99 235H261L272 265Q274 273 262 273H98Q86 273 88 265Z" fill="url(#bay-lid)"/>
+      <path d="M109 238H251L256 263H104Z" fill="#48596c"/>
+      <path d="M113 243H247M112 249H248M111 255H249" stroke="#18283c" stroke-width="2"/>
+      <path d="M148 231H159M201 231H212" stroke="#e3c18d" stroke-width="4" stroke-linecap="round"/>
+      <g class="parked" transform="translate(66.6 182) scale(.63 .46)">${robotBody('bay-')}</g>
+      <rect x="94" y="131" width="172" height="80" rx="6" fill="url(#porcelain)"/>
+      <path d="M96 143H264" stroke="#7f8ea1"/>
+      <path d="M96 144H264" stroke="#fff" stroke-opacity=".86"/>
+      <rect x="164" y="160" width="32" height="7" rx="3.5" fill="#33445b"/>
+      <rect class="lamp" x="170" y="162" width="20" height="3" rx="1.5" fill="currentColor"/>
+      <path d="M94 30L101 18Q104 13 112 13H169Q177 13 179 22L182 17Q184 13 191 13H248Q256 13 259 18L266 30Z" fill="url(#bay-lid)"/>
+      <path d="M112 21H164M196 21H248" stroke="#9eafbf" stroke-width="3" stroke-linecap="round"/>
+      <rect x="94" y="27" width="172" height="115" rx="6" fill="url(#porcelain)"/>
+      <rect x="96" y="28" width="168" height="113" rx="5" fill="url(#flutes)"/>
+      <path d="M180 18V142" stroke="#75859c" stroke-opacity=".46" stroke-width="1.5"/>
+      <path d="M181 27V141" stroke="#fff" stroke-opacity=".6"/>
+      <g class="steam" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
+        <path d="M67 216q-7 -8 0 -16t0 -16"/><path d="M78 212q-7 -8 0 -16t0 -16"/>
+        <path d="M282 212q7 -8 0 -16t0 -16"/><path d="M293 216q7 -8 0 -16t0 -16"/>
+      </g>
+      <g class="wash-wave" fill="none" stroke="currentColor" stroke-width="3">
+        <ellipse cx="180" cy="271" rx="118" ry="24"/>
+      </g>
+      <g class="airflow" stroke="currentColor" stroke-linecap="round" stroke-width="4" fill="none">
+        <path d="M74 241Q42 206 74 164M286 241Q318 206 286 164"/>
       </g>
     </svg>`;
   const css = `
@@ -210,6 +328,57 @@
     .status:before {content:''; width:6px; height:6px; border-radius:50%; background:currentColor; flex:none}
     .battery {color:var(--mint); gap:4px; font-size:13px; font-weight:600; max-width:48%}
     ha-icon {--mdc-icon-size:20px; flex:none; display:inline-flex; align-items:center; justify-content:center}
+    .view-tabs,.dock-tabs {display:flex; gap:4px; background:var(--base); border-radius:14px; padding:4px}
+    .view-tabs {margin-bottom:var(--gap)}
+    .view-tabs button,.dock-tabs button {display:flex; align-items:center; justify-content:center; gap:6px; flex:1;
+      min-height:34px; font-size:13px; padding:4px; color:var(--sub); background:transparent; border-color:transparent}
+    .view-tabs ha-icon {--mdc-icon-size:17px}
+    .view-tabs [aria-pressed=true],.dock-tabs [aria-pressed=true] {
+      color:var(--accent); background:var(--surface); border-color:var(--line); font-weight:600}
+    .dock-view {--signal:var(--accent)}
+    .dock-view.occupied {--signal:var(--mint)}
+    .dock-view[data-task=drying] {--signal:#ffb660}
+    .dock-view[data-task=washing] {--signal:#5bbfff}
+    .dock-view[data-task=emptying] {--signal:#a99aff}
+    .dock-view.fault {--signal:#f67174}
+    .dock-view header {gap:10px}
+    .dock-title {font-size:var(--title); letter-spacing:-.02em; font-weight:600}
+    .dock-summary {color:var(--sub); font-size:12px; margin-top:3px}
+    .dock-summary::before {content:''; display:inline-block; width:7px; height:7px; border-radius:50%;
+      background:var(--signal); margin-right:6px; vertical-align:1px}
+    .remaining {color:var(--ink); font-size:13px; white-space:nowrap; padding:5px 10px;
+      background:var(--surface); border-radius:12px; border:1px solid var(--line)}
+    .dock-stage {color:var(--signal); background:radial-gradient(ellipse closest-side,var(--glow),transparent);
+      height:calc(var(--stage) + 52px); margin:4px 0 var(--gap)}
+    .dock-stage svg {display:block; width:100%; height:100%}
+    .dock-view:not(.occupied) .parked,.steam,.wash-wave,.airflow {display:none}
+    .lamp {filter:drop-shadow(0 0 3px currentColor)}
+    .beacon {opacity:.45; filter:drop-shadow(0 0 4px currentColor)}
+    .occupied .beacon,.fault .lamp {animation:signal 2.8s ease-in-out infinite}
+    [data-task=drying] .steam {display:block}
+    .steam path {animation:rise 1.9s ease-in-out infinite}
+    .steam path:nth-child(even) {animation-delay:-.95s}
+    [data-task=washing] .wash-wave {display:block; transform-origin:180px 271px; animation:ripple 1.7s ease-out infinite}
+    [data-task=emptying] .airflow {display:block; stroke-dasharray:3 10; animation:flow .65s linear infinite}
+    @keyframes signal {50% {opacity:.95}}
+    @keyframes rise {0% {transform:translateY(12px); opacity:0} 50% {opacity:.95} 100% {transform:translateY(-13px); opacity:0}}
+    @keyframes ripple {from {transform:scale(.88); opacity:.96} to {transform:scale(1.38); opacity:0}}
+    @keyframes flow {to {stroke-dashoffset:-26}}
+    .dock-actions {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(30%,100px),1fr)); gap:6px}
+    .dock-actions:not(:empty) {margin:var(--gap) 0 6px}
+    .dock-actions button {display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:6px; padding:9px 4px; min-width:0; font-size:12px; min-height:68px}
+    .dock-actions ha-icon,.dock-caption ha-icon {color:var(--accent)}
+    .dock-view button[aria-pressed=true].dock-command {background:var(--glow); border-color:var(--accent)}
+    .dock-entry {display:flex; align-items:center; justify-content:space-between; gap:8px;
+      min-height:44px; font-size:13px; padding:6px 0; border-top:1px solid var(--line)}
+    .dock-entry:first-child {border-top:0}
+    .dock-entry button {font-size:12px; min-width:68px; max-width:48%}
+    .dock-caption {display:flex; align-items:center; gap:8px; color:var(--sub)}
+    .dock-caption ha-icon {--mdc-icon-size:17px}
+    .reading {max-width:48%; text-align:right; font-weight:500}
+    .reading.good {color:var(--mint)}
+    .reading.warn {color:#eb7979}
     .scene,.map-view {position:relative; overflow:hidden; display:grid; place-items:center; height:var(--stage)}
     /* Fade in screen space so the perspective transform never clips the horizon. */
     .floor {
@@ -366,6 +535,150 @@
       this.render();
       this.refresh();
     }
+    buildDock() {
+      const q = s => this.q(s);
+      this._dockRows = [];
+      if (!this.config.show_dock) return;
+      q('.view-tabs').hidden = false;
+      q('.dock-stage').innerHTML = dockArt;
+      const show = dock => {
+        this.closeMenu();
+        q('#robot-face').hidden = dock;
+        q('.dock-view').hidden = !dock;
+        q('.robot-tab').setAttribute('aria-pressed',String(!dock));
+        q('.station-tab').setAttribute('aria-pressed',String(dock));
+      };
+      q('.robot-tab').onclick = () => show(false);
+      q('.station-tab').onclick = () => show(true);
+      show(false);
+      for (const key of dockKeys) {
+        const id = this.config[key];
+        if (!id) continue;
+        const [,icon,,...domains] = dockFields[key];
+        const domain = id.split('.')[0];
+        if (!domains.includes(domain)) continue;
+        const quick = dockActions.includes(key);
+        const diagnostic = isDiagnostic(key);
+        const control = ['switch','select','button'].includes(domain);
+        const value = el(control ? 'button' : 'span',control ? 'dock-command' : 'reading');
+        const symbol = el('ha-icon');
+        symbol.setAttribute('icon','mdi:'+icon);
+        const name = el('span');
+        const row = quick ? value : el('div','dock-entry');
+        row.dataset.field = key;
+        if (quick) {
+          value.append(symbol,name);
+          q('.dock-actions').append(row);
+        } else {
+          const caption = el('span','dock-caption');
+          caption.append(symbol,name);
+          row.append(caption,value);
+          q(diagnostic ? '#dock-diagnostics' : '.dock-config').append(row);
+        }
+        if (control) {
+          value.dataset.target = id;
+          value.onclick = () => {
+            const s = this._hass.states[id];
+            if (domain === 'button') return this.send('button','press',id);
+            if (domain === 'switch') return this.send('switch',s.state === 'on' ? 'turn_off' : 'turn_on',id);
+            this.openMenu(value,s.attributes.options,s.state,option => this.send('select','select_option',id,{option}));
+          };
+        }
+        this._dockRows.push({id,key,domain,value,name,control,quick,diagnostic});
+      }
+      const controls = this._dockRows.some(row => !row.diagnostic);
+      const diagnostics = this._dockRows.some(row => row.diagnostic);
+      q('.dock-hint').hidden = controls || diagnostics;
+      q('.dock-tabs').hidden = !(controls && diagnostics);
+      const section = diagnostic => {
+        this.closeMenu();
+        q('#dock-commands').hidden = diagnostic;
+        q('#dock-diagnostics').hidden = !diagnostic;
+        q('.commands-tab').setAttribute('aria-pressed',String(!diagnostic));
+        q('.diagnostics-tab').setAttribute('aria-pressed',String(diagnostic));
+      };
+      q('.commands-tab').onclick = () => section(false);
+      q('.diagnostics-tab').onclick = () => section(true);
+      section(!controls && diagnostics);
+    }
+
+    dockReading(key,s) {
+      if (!available(s)) return [this.tr('unavailable'),''];
+      const raw = s.state.trim(), code = raw.toLowerCase().replace(/[\s-]+/g,'_');
+      const unit = s.attributes.unit_of_measurement || '';
+      if (key === 'dock_drying_time_entity' || key === 'dock_strainer_entity') {
+        const n = Number(raw);
+        if (!raw || !Number.isFinite(n)) return [raw || '—',''];
+        if (['s','min','h'].includes(unit)) {
+          const minutes = Math.round(Math.abs(n)*({s:1/60,min:1,h:60}[unit]));
+          const hours = Math.floor(minutes/60), rest = minutes%60;
+          const time = [hours && hours+' h',(rest || !hours) && rest+' min'].filter(Boolean).join(' ');
+          return [(n < 0 ? '−' : '')+time,n < 0 ? 'warn' : ''];
+        }
+      }
+      if (key === 'dock_drying_status_entity')
+        return [this.tr(dockRunning(s) ? 'Running' : ['off','idle','inactive','stopped'].includes(code) ? 'Inactive' : pretty(raw)),''];
+      if (['ok','off','none','normal','no_error','0'].includes(code) && !unit) return ['OK','good'];
+      if (code === 'on') return [this.tr('Attention'),'warn'];
+      const text = pretty(this.tr(Object.hasOwn(RO,code) ? code : raw));
+      return [text+(unit ? ' '+unit : ''),unit ? '' : 'warn'];
+    }
+
+    updateDock(state) {
+      if (!this.config.show_dock) return;
+      const q = s => this.q(s), t = key => this.tr(key);
+      const c = this.config, states = this._hass.states;
+      const view = q('.dock-view');
+      const occupied = state === 'docked';
+      view.classList.toggle('occupied',occupied);
+      const active = key => dockRunning(states[c[key]]);
+      const drying = states[c.dock_drying_status_entity];
+      const dry = available(drying) ? dockRunning(drying) : active('dock_drying_entity');
+      const task = active('dock_washing_entity') ? 'washing' : active('dock_emptying_entity') ? 'emptying' : dry ? 'drying' : '';
+      view.dataset.task = task;
+      const remaining = states[c.dock_drying_time_entity];
+      q('.remaining').hidden = !dry || !available(remaining);
+      q('.remaining').textContent = this.dockReading('dock_drying_time_entity',remaining)[0];
+      q('.view-tabs').setAttribute('aria-label',vacuumName(this._hass,c));
+      q('.robot-tab span').textContent = this.label('robot');
+      q('.station-tab span').textContent = t('Station');
+      q('.dock-title').textContent = c.dock_name || t('Station');
+      q('.dock-tabs').setAttribute('aria-label',t('Station'));
+      q('.commands-tab').textContent = t('Controls');
+      q('.diagnostics-tab').textContent = t('Diagnostics');
+      q('.dock-hint').textContent = t('Configure dock entities in the card editor.');
+      let fault = false;
+      for (const {key,id,value,name,domain,quick,control} of this._dockRows) {
+        const s = states[id], label = this.label(key.slice(0,-7));
+        name.textContent = label;
+        if (!control) {
+          const [text,tone] = this.dockReading(key,s);
+          value.textContent = text;
+          value.className = 'reading '+tone;
+          if (tone === 'warn' && key === 'dock_error_entity') fault = true;
+          continue;
+        }
+        value.setAttribute('aria-label',label);
+        if (domain === 'switch') {
+          value.disabled = !['on','off'].includes(s?.state);
+          value.setAttribute('aria-pressed',String(s?.state === 'on'));
+          if (!quick) value.textContent = t(value.disabled ? 'unavailable' : s.state === 'on' ? 'On' : 'Off');
+        } else if (domain === 'button') {
+          value.disabled = !s || s.state === 'unavailable';
+          if (!quick) value.textContent = t('Press');
+        } else {
+          value.disabled = !available(s) || !s.attributes.options?.length;
+          value.textContent = value.disabled ? t('unavailable') : pretty(t(s.state))+' ▾';
+          if (value.disabled && this._trigger === value) this.closeMenu();
+        }
+      }
+      view.classList.toggle('fault',fault);
+      const presence = occupied ? 'Robot docked' : ['unavailable','unknown'].includes(state) ? 'Docking status unknown' : 'Robot away';
+      const activity = {drying:'Mop drying',washing:'Mop washing',emptying:'Dust emptying'}[task];
+      const summary = [t(presence),fault ? t('Dock needs attention') : activity && t(activity)].filter(Boolean).join(' · ');
+      if (q('.dock-summary').textContent !== summary) q('.dock-summary').textContent = summary;
+    }
+
     bindNavigation() {
       const count = this.profiles.length;
       if (count < 2) return;
@@ -420,6 +733,11 @@
         <div class="deck">
         <ha-card>
           <div class="front">
+            <div class="view-tabs" role="group" hidden>
+              <button class="robot-tab" aria-controls="robot-face"><ha-icon icon="mdi:robot-vacuum"></ha-icon><span></span></button>
+              <button class="station-tab" aria-controls="dock-face"><ha-icon icon="mdi:home-import-outline"></ha-icon><span></span></button>
+            </div>
+            <div id="robot-face">
             <header>
               <div><h2></h2><span class="status"></span></div>
               <span class="battery"><ha-icon icon="mdi:battery"></ha-icon><span></span></span>
@@ -447,6 +765,21 @@
               <button class="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
               <button class="dock"><ha-icon icon="mdi:home-import-outline"></ha-icon></button>
             </div>
+            </div>
+            <section class="dock-view" id="dock-face" hidden>
+              <header>
+                <div><div class="dock-title"></div><div class="dock-summary" role="status"></div></div>
+                <span class="remaining"></span>
+              </header>
+              <div class="dock-stage"></div>
+              <div class="dock-tabs" role="group" hidden>
+                <button class="commands-tab" aria-controls="dock-commands"></button>
+                <button class="diagnostics-tab" aria-controls="dock-diagnostics"></button>
+              </div>
+              <div id="dock-commands"><div class="dock-actions"></div><div class="dock-config"></div></div>
+              <div id="dock-diagnostics"></div>
+              <p class="dock-hint"></p>
+            </section>
           </div>
           <section class="panel" id="panel" hidden aria-labelledby="heading">
             <div class="toolbar"><h3 id="heading"></h3><span class="version">v${VERSION}</span>
@@ -471,6 +804,7 @@
         </ha-card>
         <nav class="vacuum-nav" hidden></nav>
         </div>`;
+      this.buildDock();
       this.bindNavigation();
       this._deviceTab = false;
       this.q('.clean-tab').onclick = () => this.section(false);
@@ -614,6 +948,7 @@
 
     // Track a command until HA reports the requested state, even after a swipe.
     confirmed(job) {
+      if (job.action === 'press') return job.sent === true;
       const s = this._hass.states[job.entity_id];
       if (!available(s)) return false;
       switch (job.action) {
@@ -651,6 +986,7 @@
         trigger.disabled = false;
         busy(trigger,!!current(trigger.dataset.target));
       }
+      for (const row of this._dockRows) if (row.control) busy(row.value,!!current(row.id));
       busy(this.q('.lock'),!!current(this.ids.child_lock_entity));
       busy(this.q('.volume'),!!current(this.ids.voice_volume_entity));
       const notice = this.q('.notice');
@@ -811,7 +1147,7 @@
       // Keep controls, availability and animations tied to the vacuum itself.
       const source = h.states[c.status_entity];
       const status = (available(source) && source.state?.trim()) || state;
-      const key = status.toLowerCase().replace(/ +/g,'_');
+      const key = status.toLowerCase().replace(/[\s_-]+/g,'_');
       const text = key === 'returning' && language(h,c) === 'en' ? 'Returning to dock'
         : pretty(this.tr(Object.hasOwn(RO,key) ? key : status));
       const prefix = String(c.status_label ?? '').trim();
@@ -865,6 +1201,7 @@
       this.updateOptions(a,ok);
       this.updateDevice();
       this.updateSections();
+      this.updateDock(state);
       this.updatePending();
     }
   }
@@ -879,7 +1216,7 @@
       this.lastSaved = null;
       const {vacuums, ...base} = c;
       const first = {};
-      for (const key of [...Object.keys(fields), 'name','duration_unit', ...Object.keys(appearance(c)),
+      for (const key of [...Object.keys(fields), ...dockKeys, 'show_dock','dock_name','name','duration_unit', ...Object.keys(appearance(c)),
                          ...Object.keys(labels).map(k => k+'_label')]) {
         if (key in base) {
           first[key] = base[key];
@@ -956,6 +1293,9 @@
         .sections {background:var(--secondary-background-color); border-radius:12px; padding:4px}
         .sections button {font-size:13px; border-color:transparent; min-height:34px}
         .sections [aria-selected=true] {background:var(--card-background-color); box-shadow:0 1px 5px #0001}
+        .dock-note {display:block; line-height:1.45}
+        .add-dock,.fill-dock {width:100%; margin:8px 0 16px; color:var(--primary-color)}
+        summary {cursor:pointer; padding:10px 0}
         .remove {color:var(--error-color); padding-inline:12px; margin-top:10px}
         .warning {color:var(--error-color)}
         footer {margin-top:16px; text-align:right}
@@ -1010,7 +1350,7 @@
       const warning = el('div','warning');
       warning.setAttribute('role','alert');
       const pickerFor = key => {
-        const [caption,...domains] = fields[key];
+        const [caption,...domains] = fields[key] || [dockFields[key][0],...dockFields[key].slice(3)];
         const picker = el('ha-entity-picker',key === 'entity' ? 'vacuum-picker' : key);
         picker.hass = this._hass;
         picker.label = t(caption);
@@ -1037,7 +1377,7 @@
       profilePanel.append(pickerFor('entity'),warning);
       if (!editing.entity) profilePanel.append(el('small','',t('Select a vacuum to save this profile.')));
       const [sections,panel] = tabs('sections',t('Card settings'),[
-        ['appearance',t('Appearance')],['entities',t('Entities')],['labels',t('Labels')]
+        ['appearance',t('Appearance')],['entities',t('Entities')],['dock',t('Station')],['labels',t('Labels')]
       ],this.section,key => this.section = key);
       profilePanel.append(sections,panel);
       const field = (key,caption) => {
@@ -1078,6 +1418,40 @@
             group.append(button);
           }
         }
+      } else if (this.section === 'dock') {
+        if (!editing.show_dock) {
+          const add = el('button','add-dock','+ '+t('Add dock'));
+          add.type = 'button';
+          add.onclick = () => { this.emit('show_dock',true); this.draw(); };
+          panel.append(add);
+        } else {
+          const enabled = el('label','switch',t('Show dock'));
+          const toggle = el('ha-switch','show-dock');
+          toggle.checked = true;
+          toggle.addEventListener('change',() => { this.emit('show_dock',toggle.checked); this.draw(); });
+          enabled.append(toggle);
+          panel.append(enabled,field('dock_name','Dock name'));
+          const fill = el('button','fill-dock',t('Fill from device'));
+          fill.type = 'button';
+          const note = el('small','dock-note',t('Select one dock entity first. Only unique matches from the same device are added.'));
+          note.setAttribute('role','status');
+          fill.onclick = () => {
+            const count = fillDock(this._hass,editing);
+            if (!count) { note.textContent = t('No additional matches'); return; }
+            if (editing.entity) this.save();
+            this.draw();
+            root.querySelector('.dock-note').textContent = t('Entities added')+' · '+count;
+          };
+          panel.append(note,fill);
+          for (const diagnostic of [false,true]) {
+            panel.append(el('strong','',t(diagnostic ? 'Diagnostics' : 'Controls')));
+            for (const key of dockKeys.filter(k => isDiagnostic(k) === diagnostic)) panel.append(pickerFor(key));
+          }
+          const custom = el('details');
+          custom.append(el('summary','',t('Labels')));
+          for (const key of dockKeys) custom.append(field(key.slice(0,-7)+'_label',dockFields[key][0]));
+          panel.append(custom);
+        }
       } else if (this.section === 'entities') {
         for (const key of Object.keys(fields)) {
           if (key === 'entity') continue;
@@ -1086,7 +1460,9 @@
         }
       } else {
         panel.append(el('small','',t('Leave empty to use the default label.')));
-        for (const [key,caption] of Object.entries(labels)) panel.append(field(key+'_label',caption));
+        for (const [key,caption] of Object.entries(labels)) {
+          if (!key.startsWith('dock_')) panel.append(field(key+'_label',caption));
+        }
       }
       if (!editing.entity || this.items.filter(p => p.entity).length > 1) {
         const remove = el('button','remove',editing.entity

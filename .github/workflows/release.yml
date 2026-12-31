@@ -45,7 +45,7 @@ jobs:
           file=vantis-vacuum-card.js
           gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
             -H "Accept: application/vnd.github.raw+json" > "$file"
-          grep -Fxq '/* Vantis Vacuum Card v0.6.2 */' "$file"
-          gh release create v0.6.2 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Vantis Vacuum Card v0.6.2" \
-            --notes "Choose a separate status entity per vacuum in Entities. The displayed status falls back to the vacuum state when the sensor is unavailable."
+          grep -Fxq '/* Vantis Vacuum Card v0.7.0 */' "$file"
+          gh release create v0.7.0 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v0.7.0" \
+            --notes "Add an optional station to each vacuum profile, with an animated charging bay, controls and diagnostics. Choose a dock entity and fill matching fields from the same device. Returning home now appears in Romanian when selected."

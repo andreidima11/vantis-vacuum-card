@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="316" viewBox="0 0 360 316"><title>Station with the robot docked</title>
+      <rect width="360" height="316" fill="#111c29"/><defs>
+        
+        <linearGradient id="bay-lid" x1=".2" y1="0" x2=".8" y2="1">
+          <stop stop-color="#f6f9ff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#c1cddc"/>
+        </linearGradient>
+        <linearGradient id="bay-body">
+          <stop stop-color="#8294aa"/><stop offset=".12" stop-color="#d0dae6"/>
+          <stop offset=".32" stop-color="#f3f6fa"/><stop offset=".72" stop-color="#c3cfde"/>
+          <stop offset="1" stop-color="#758aa2"/>
+        </linearGradient>
+        <radialGradient id="bay-shadow"><stop stop-color="#020911" stop-opacity=".96"/>
+          <stop offset=".82" stop-color="#020911" stop-opacity=".74"/><stop offset="1" stop-color="#020911" stop-opacity="0"/>
+        </radialGradient>
+    
+        <linearGradient id="porcelain">
+          <stop stop-color="#8696ac"/><stop offset=".045" stop-color="#cedae7"/>
+          <stop offset=".17" stop-color="#f8fbff"/><stop offset=".4" stop-color="#edf2f8"/>
+          <stop offset=".76" stop-color="#d4deeb"/><stop offset=".95" stop-color="#b2c1d3"/><stop offset="1" stop-color="#8496ac"/>
+        </linearGradient>
+        <linearGradient id="cavity" x2="0" y2="1">
+          <stop stop-color="#070f1c"/><stop offset=".8" stop-color="#47586d"/><stop offset="1" stop-color="#7286a0"/>
+        </linearGradient>
+        <pattern id="flutes" patternUnits="userSpaceOnUse" width="13" height="12">
+          <path d="M2 0V12" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+          <path d="M9 0V12" stroke="#617792" stroke-opacity=".13" stroke-width="4"/>
+        </pattern>
+        <radialGradient id="plinth">
+          <stop stop-color="#84e5bb" stop-opacity=".38"/><stop offset=".72" stop-color="#84e5bb" stop-opacity=".17"/>
+          <stop offset="1" stop-color="#84e5bb" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="180" cy="271" rx="178" ry="45" fill="url(#plinth)"/>
+      <ellipse class="beacon" cx="180" cy="271" rx="139" ry="32" fill="none" stroke="#84e5bb" stroke-width="2"/>
+      <ellipse cx="180" cy="268" rx="112" ry="23" fill="url(#bay-shadow)"/>
+      <rect x="94" y="46" width="172" height="208" rx="12" fill="url(#porcelain)"/>
+      <path d="M100 199H260V251H100Z" fill="url(#cavity)"/>
+      <path d="M97 241H263L273 269Q273 278 261 279H99Q87 278 87 269Z" fill="url(#bay-body)"/>
+      <path d="M99 235H261L272 265Q274 273 262 273H98Q86 273 88 265Z" fill="url(#bay-lid)"/>
+      <path d="M109 238H251L256 263H104Z" fill="#48596c"/>
+      <path d="M113 243H247M112 249H248M111 255H249" stroke="#18283c" stroke-width="2"/>
+      <path d="M148 231H159M201 231H212" stroke="#e3c18d" stroke-width="4" stroke-linecap="round"/>
+      <g  transform="translate(66.6 182) scale(.63 .46)">
+        <ellipse cx="180" cy="147" rx="153" ry="53" fill="url(#bay-shadow)"/>
+        <ellipse cx="180" cy="145" rx="130" ry="44" fill="#172333"/>
+        <path d="M46 102V140A134 45 0 0 0 314 140V102Z" fill="url(#bay-body)"/>
+        <path d="M46 109A134 45 0 0 0 314 109" stroke="#64758a" stroke-opacity=".5" stroke-width="1.5" fill="none"/>
+        <ellipse cx="180" cy="102" rx="134" ry="45" fill="url(#bay-lid)" stroke="#fff" stroke-width="2"/>
+        <ellipse cx="180" cy="102" rx="121" ry="40" fill="none" stroke="#a8b8cb" stroke-width="1.4"/>
+        <ellipse cx="180" cy="89" rx="37" ry="13" fill="#29394a"/>
+        <path d="M143 73V83A37 12 0 0 0 217 83V73Z" fill="url(#bay-body)"/>
+        <ellipse cx="180" cy="73" rx="37" ry="12" fill="url(#bay-lid)" stroke="#fff" stroke-width="1.6"/>
+        <rect x="162" y="114" width="36" height="7" rx="3.5" fill="#afbecd"/>
+        <rect x="171" y="116" width="18" height="3" rx="1.5" fill="#f3faff"/>
+        <rect x="136" y="158" width="88" height="21" rx="10" fill="#152131" stroke="#77899e"/>
+        <circle cx="180" cy="168.5" r="7.5" fill="#364b64"/><circle cx="180" cy="168.5" r="4" fill="#081322"/>
+        <circle cx="182" cy="167" r="1.6" fill="#a5dfff"/>
+        <path d="M147 168H156M204 168H213" stroke="#526982" stroke-width="3" stroke-linecap="round"/>
+    </g>
+      <rect x="94" y="131" width="172" height="80" rx="6" fill="url(#porcelain)"/>
+      <path d="M96 143H264" stroke="#7f8ea1"/>
+      <path d="M96 144H264" stroke="#fff" stroke-opacity=".86"/>
+      <rect x="164" y="160" width="32" height="7" rx="3.5" fill="#33445b"/>
+      <rect class="lamp" x="170" y="162" width="20" height="3" rx="1.5" fill="#84e5bb"/>
+      <path d="M94 30L101 18Q104 13 112 13H169Q177 13 179 22L182 17Q184 13 191 13H248Q256 13 259 18L266 30Z" fill="url(#bay-lid)"/>
+      <path d="M112 21H164M196 21H248" stroke="#9eafbf" stroke-width="3" stroke-linecap="round"/>
+      <rect x="94" y="27" width="172" height="115" rx="6" fill="url(#porcelain)"/>
+      <rect x="96" y="28" width="168" height="113" rx="5" fill="url(#flutes)"/>
+      <path d="M180 18V142" stroke="#75859c" stroke-opacity=".46" stroke-width="1.5"/>
+      <path d="M181 27V141" stroke="#fff" stroke-opacity=".6"/>
+      
+      
+      
+    </svg>

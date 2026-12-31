@@ -256,6 +256,106 @@ editor.setConfig({entity:'vacuum.a',theme:'classic',area_label:'First',vacuums:[
 click('.remove');
 check(saved.entity === 'vacuum.c' && saved.theme === 'classic' && !saved.area_label && saved.grid_options.columns === 12,
   'Promote old YAML profile and keep dashboard options');
+check(!visible('.view-tabs'), 'Station opt-in');
+h.language = 'ro';
+h.states['sensor.robot_status'] = state('Returning home');
+editor.hass = h;
+editor.setConfig({entity:'vacuum.a',status_entity:'sensor.robot_status',vacuums:['vacuum.b']});
+select('dock');
+click('.add-dock');
+type('dock_name','Bază parter');
+const stationStates = {
+  'sensor.base_dock_error':state('ok'),
+  'switch.base_mop_drying':state('on'),
+  'switch.base_mop_washing':state('off'),
+  'switch.base_dust_emptying':state('off'),
+  'switch.base_child_lock':state('on'),
+  'select.base_empty_mode':state('smart',{options:['smart','light']}),
+  'binary_sensor.base_dirty_water_box':state('off'),
+  'binary_sensor.base_clean_water_box':state('off'),
+  'binary_sensor.base_cleaning_fluid':state('off'),
+  'binary_sensor.base_mop_drying':state('on'),
+  'sensor.base_mop_drying_remaining_time':state('10680',{unit_of_measurement:'s'}),
+  'sensor.base_strainer_time_left':state('-1903',{unit_of_measurement:'h'}),
+  'button.base_resolve_dock_error':state('unknown')
+};
+Object.assign(h.states,stationStates);
+for (const id of Object.keys(stationStates)) h.entities[id] = {device_id:'base'};
+h.states['switch.other_mop_drying'] = state('off');
+h.entities['switch.other_mop_drying'] = {device_id:'other'};
+choose('.dock_error_entity','sensor.base_dock_error');
+click('.fill-dock');
+check(saved.show_dock && !saved.vacuums[0].show_dock && saved.dock_drying_entity === 'switch.base_mop_drying',
+  'Fill only from selected device and profile');
+check(Object.keys(stationStates).every(id=>Object.values(saved).includes(id)), 'All dock fields populated');
+type('dock_clean_water_label','Apă');
+card.setConfig(saved);
+for (const status of ['Returning home','returning_home','RETURNING-HOME']) {
+  h.states['sensor.robot_status'].state = status;
+  card.hass = h;
+  check(q('.status').textContent === 'Revenire la stație','Translate '+status);
+}
+const beforeStation = calls.length;
+q('.station-tab').click();
+check(calls.length === beforeStation && !visible('#robot-face') && visible('.dock-view'),'Station opens without issuing command');
+check(q('.dock-title').textContent === 'Bază parter' && !visible('.parked'),'Station title and empty bay');
+const report = status => { h.states['vacuum.a'].state = status; card.hass = h; };
+for (const status of ['idle','off','returning','paused','unknown','unavailable','cleaning','docked']) {
+  report(status);
+  check(visible('.parked') === (status === 'docked'),'Bay occupancy for '+status);
+}
+check(q('.remaining').textContent === '2 h 58 min' && visible('.steam'),'Drying timer and animation');
+const dockField = key => '[data-field="dock_'+key+'_entity"]';
+const command = key => q(dockField(key)).click();
+command('drying');
+check(calls.at(-1)[1] === 'turn_off' && calls.at(-1)[2].entity_id === 'switch.base_mop_drying','Drying command');
+h.states['switch.base_mop_drying'].state = 'off';
+card.hass = h;
+check(visible('.steam'),'Dedicated drying sensor wins');
+h.states['binary_sensor.base_mop_drying'].state = 'off';
+card.hass = h;
+check(!visible('.steam') && !visible('.remaining'),'Drying finished');
+for (const [key,id,art] of [['washing','switch.base_mop_washing','.wash-wave'],['emptying','switch.base_dust_emptying','.airflow']]) {
+  command(key);
+  check(calls.at(-1)[1] === 'turn_on' && calls.at(-1)[2].entity_id === id,'Switch '+key);
+  h.states[id].state = 'on';
+  card.hass = h;
+  check(visible(art) && !q(dockField(key)).disabled,'Activity '+key);
+  h.states[id].state = 'off';
+  card.hass = h;
+}
+q(dockField('empty_mode')+' button').click();
+q('.picker-menu').children[1].click();
+check(calls.at(-1)[1] === 'select_option' && calls.at(-1)[2].option === 'light','Choose emptying mode');
+h.states['select.base_empty_mode'].state = 'light';
+card.hass = h;
+q('.diagnostics-tab').click();
+check(visible('#dock-diagnostics') && !visible('#dock-commands'),'Diagnostic panel');
+check(q(dockField('clean_water')+' .dock-caption').textContent === 'Apă','Dock label override');
+check(q(dockField('clean_water')+' .reading').textContent === 'OK','Problem sensor off');
+check(q(dockField('strainer')+' .reading').textContent === '−1903 h','Overdue strainer');
+h.states['sensor.base_dock_error'].state = 'dirty_water_box_full';
+card.hass = h;
+check(q('.dock-view').classList.contains('fault'),'Show station fault');
+q(dockField('resolve')+' button').click();
+check(calls.at(-1)[1] === 'press' && calls.at(-1)[2].entity_id === 'button.base_resolve_dock_error','Resolve button');
+swipe(-80);
+check(!visible('.view-tabs') && visible('#robot-face') && !visible('.dock-view'),'Isolate station on swipe');
+swipe(80);
+for (const width of [280,360,540]) for (const size of ['small','medium','large']) {
+  card.style.width = width+'px';
+  card.setConfig({...saved,size});
+  q('.station-tab').click();
+  check(q('.dock-view').scrollWidth <= q('.dock-view').clientWidth+1,'Station controls overflow');
+  q('.diagnostics-tab').click();
+  check(q('.dock-view').scrollWidth <= q('.dock-view').clientWidth+1,'Station diagnostics overflow');
+}
+const hideDock = ed('.show-dock');
+hideDock.checked = false;
+hideDock.dispatchEvent(new Event('change'));
+card.setConfig(saved);
+check(!visible('.view-tabs') && saved.dock_name === 'Bază parter','Hide station without losing settings');
+report('cleaning');
 h.language = 'de';
 card.setConfig({entity:'vacuum.a',language:'ro'});
 check(q('.stop').title === 'Oprire','Romanian override');

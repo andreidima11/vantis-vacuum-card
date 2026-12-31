@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-![Version](https://img.shields.io/badge/version-0.6.2-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+![Version](https://img.shields.io/badge/version-0.7.0-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
 
 Control one or more robot vacuums from a single Home Assistant dashboard card. Swipe between robots, check cleaning progress or open the map without leaving the dashboard.
 
@@ -43,10 +43,11 @@ fan_speed_label: Suction
 
 ### Visual editor
 
-Select **Vacuum 1** at the top and choose a vacuum entity. Each profile has three tabs.
+Select **Vacuum 1** at the top and choose a vacuum entity. Each profile has four tabs.
 
 - **Appearance** controls the title, title visibility, language, size and theme.
 - **Entities** connects the map, sensors and device controls.
+- **Station** adds a dock to the selected vacuum.
 - **Labels** lets you rename individual fields. Clear a field to restore its default. Each label appears wherever its value is shown. For example, the area label appears during a clean and the last clean label appears at rest.
 
 Choose **Auto** to follow Home Assistant, **Română** for Romanian or **English** for English. The YAML values are `auto`, `ro` and `en`. Automatic mode falls back to English for other languages. Integration-specific options may keep their original names.
@@ -85,6 +86,37 @@ Use the main card to start or pause, stop (`vacuum.stop`) or return to the dock.
 
 Settings groups fan speed and cleaning modes under **Cleaning**, and child lock and voice volume under **Device**. When only one group is available, its controls open directly.
 
+## Optional dock
+
+Open **Station** in a vacuum profile and choose **Add dock**. Pick one entity belonging to the station, such as **Dock error**, then use **Fill from device**. This fills blank fields with unique matches on the same Home Assistant device. Check the assignments and select any remaining entities manually. You can also name the station and change the labels in this tab.
+
+![Station with the robot docked](assets/dock.svg)
+
+The **Robot** and **Station** tabs switch views. Opening the station never sends a return command. The robot appears in its bay when the vacuum reports `docked`. Washing, drying and dust emptying have separate animations. For drying, the activity sensor takes priority over the switch. The countdown uses the reported time and unit.
+
+**Controls** shows the connected actions, child lock and emptying mode. **Diagnostics** shows the configured supplies, water tanks, alerts and maintenance times. The resolve button calls the configured Home Assistant button. A hidden station keeps its settings. Each vacuum has its own station.
+
+Add any of these keys to the relevant vacuum profile. Replace the example entity IDs with those in your installation. The three quick actions accept switches or buttons. A button alone cannot tell the card whether a process is running.
+
+```yaml
+show_dock: true
+dock_name: Downstairs station
+dock_emptying_entity: switch.base_dust_emptying
+dock_drying_entity: switch.base_mop_drying
+dock_washing_entity: switch.base_mop_washing
+dock_child_lock_entity: switch.base_child_lock
+dock_empty_mode_entity: select.base_empty_mode
+dock_clean_water_entity: binary_sensor.base_clean_water_box
+dock_fluid_entity: binary_sensor.base_cleaning_fluid
+dock_dirty_water_entity: binary_sensor.base_dirty_water_box
+dock_error_entity: sensor.base_dock_error
+dock_drying_status_entity: binary_sensor.base_mop_drying
+dock_drying_time_entity: sensor.base_mop_drying_remaining_time
+dock_strainer_entity: sensor.base_strainer_time_left
+dock_resolve_entity: button.base_resolve_dock_error
+dock_clean_water_label: Fresh water
+```
+
 ## Status
 
 Choose **Entities → Status** for each vacuum to display a more detailed state under its title. Use `status_entity` in YAML and optionally set `status_label` as a prefix. A missing, empty, unknown or unavailable status falls back to the vacuum state. The vacuum itself still drives animations, layout and commands.
@@ -112,6 +144,12 @@ The settings header and the editor show the version of the JavaScript currently 
 Optional entities are discovered at runtime when a unique matching entity belongs to the same device and the frontend exposes the entity registry. Manual configuration overrides discovery.
 
 ## Changelog
+
+### 0.7.0
+
+- Add a station to each vacuum profile, with a live view of its charging bay, controls and diagnostic readings.
+- Fill in matching dock entities from a selected Home Assistant device.
+- Translate “Returning home” and related status variants into Romanian.
 
 ### 0.6.2
 
@@ -160,4 +198,4 @@ Optional entities are discovered at runtime when a unique matching entity belong
 
 ## Compatibility
 
-Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.6.2 still needs testing with a live installation.
+Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.7.0 still needs testing with a live installation.
