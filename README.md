@@ -226,3 +226,7 @@ The settings header and the editor show the version of the JavaScript currently 
 ## Compatibility
 
 Map view displays an image or camera feed. Room selection is unavailable. The [browser checks](tests/card.html) use simulated Home Assistant states and cover profile switching, commands, translations, layout and station activity.
+
+## License
+
+[MIT](LICENSE) © 2026 andreidima11
