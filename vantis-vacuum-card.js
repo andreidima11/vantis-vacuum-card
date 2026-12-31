@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v0.7.1 */
+/* Vantis Vacuum Card v1.0.0 */
 (() => {
-  const VERSION = '0.7.1';
+  const VERSION = '1.0.0';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];

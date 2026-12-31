@@ -30,8 +30,15 @@ jobs:
           grep -F '<output id="result">' result.html
           grep -Fq '<output id="result">PASS</output>' result.html
 
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: plugin
+          comment: false
   publish:
-    needs: test
+    needs: [test, validate]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -45,7 +52,7 @@ jobs:
           file=vantis-vacuum-card.js
           gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
             -H "Accept: application/vnd.github.raw+json" > "$file"
-          grep -Fxq '/* Vantis Vacuum Card v0.7.1 */' "$file"
-          gh release create v0.7.1 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Vantis Vacuum Card v0.7.1" \
-            --notes "The robot now keeps its width and proportions when it docks. The bay has been resized to fit. The README includes new dashboard captures of cleaning, idle, mop drying and station diagnostics."
+          grep -Fxq '/* Vantis Vacuum Card v1.0.0 */' "$file"
+          gh release create v1.0.0 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v1.0.0" \
+            --notes "First stable release with multi-vacuum profiles, cleaning progress, maps, animated stations, and English and Romanian controls. Licensed under MIT."
