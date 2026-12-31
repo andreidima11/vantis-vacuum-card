@@ -290,6 +290,9 @@ check(saved.show_dock && !saved.vacuums[0].show_dock && saved.dock_drying_entity
 check(Object.keys(stationStates).every(id=>Object.values(saved).includes(id)), 'All dock fields populated');
 type('dock_clean_water_label','Apă');
 card.setConfig(saved);
+// Earlier edits left vacuum.b selected. Reconfiguration preserves that selection.
+q('.vacuum-nav').children[0].click();
+check(visible('.view-tabs') && card.config.entity === 'vacuum.a','Select profile with station');
 for (const status of ['Returning home','returning_home','RETURNING-HOME']) {
   h.states['sensor.robot_status'].state = status;
   card.hass = h;

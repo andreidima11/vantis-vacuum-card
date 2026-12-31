@@ -22,7 +22,7 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
               -H "Accept: application/vnd.github.raw+json" > "$file"
           done
-      - name: Check JavaScript and exercise the card with simulated Home Assistant states
+      - name: Check JavaScript and exercise vacuum and station profiles with simulated Home Assistant states
         run: |
           set -euo pipefail
           node --check vantis-vacuum-card.js
