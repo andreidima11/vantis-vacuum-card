@@ -191,6 +191,8 @@ click('.theme [data-value=noctis]');
 click('.language [data-value=en]');
 check(ed('.profile').textContent === 'Vacuum 1','English override');
 select('entities');
+choose('.status_entity','sensor.b_status');
+h.states['sensor.b_status'] = state('washing_mop');
 choose('.progress_entity','sensor.b');
 choose('.child_lock_entity','switch.lock');
 choose('.voice_volume_entity','number.voice');
@@ -214,7 +216,17 @@ check(q('.stats small').textContent === 'Suprafața mea' && card.dataset.size ==
 check(q('.stop').title === 'Oprire' && q('.status').textContent === 'În curățare','Automatic Romanian');
 swipe(-80);
 check(card.dataset.theme === 'noctis' && card.dataset.size === 'large','Independent size and theme');
-check(q('.stop').title === 'Stop' && q('.status').textContent === 'Docked','English override on card');
+check(q('.stop').title === 'Stop' && q('.status').textContent === 'Washing mop','Custom status on second profile');
+check(saved.vacuums[0].status_entity === 'sensor.b_status' && !saved.status_entity,'Independent status entity');
+checkIdleControls();
+for (const value of ['unknown','unavailable','  ']) {
+  h.states['sensor.b_status'].state = value;
+  card.hass = h;
+  check(q('.status').textContent === 'Docked','Status fallback');
+}
+h.states['sensor.b_status'].state = 'charging';
+card.hass = h;
+check(q('.status').textContent === 'Charging','Status updates live');
 check(q('.last-clean span').textContent.startsWith('Finished') && q('.map-toggle span').textContent === 'Plan','Idle labels');
 q('.map-toggle').click();
 check(q('.map-toggle span').textContent === 'Back','Robot label');

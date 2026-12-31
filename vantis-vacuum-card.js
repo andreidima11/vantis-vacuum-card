@@ -1,12 +1,13 @@
-/* Vantis Vacuum Card v0.6.1 */
+/* Vantis Vacuum Card v0.6.2 */
 (() => {
-  const VERSION = '0.6.1';
+  const VERSION = '0.6.2';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
   const restStates = new Set(['idle','docked','off','stopped','standby']);
   const fields = {
     entity: ['Vacuum', 'vacuum'],
+    status_entity: ['Status', 'sensor', 'input_text', 'input_select', 'select', 'vacuum'],
     map_entity: ['Map', 'image', 'camera'],
     battery_entity: ['Battery', 'sensor'],
     area_entity: ['Area', 'sensor'],
@@ -24,7 +25,8 @@
     if (key !== 'entity') labels[key.slice(0, -7)] = title;
   }
   const RO = {
-    Language:'Limbă', Auto:'Automat', Appearance:'Aspect', Labels:'Etichete',
+    Status:'Stare', charging:'Se încarcă', washing_mop:'Spală mopul', drying_mop:'Usucă mopul',
+    emptying_dustbin:'Golește recipientul', returning_to_dock:'Revenire la stație', Language:'Limbă', Auto:'Automat', Appearance:'Aspect', Labels:'Etichete',
     Cleaning:'Curățare', Device:'Dispozitiv', 'Card settings':'Setări card',
     'Leave empty to use the default label.':'Lasă câmpul gol pentru eticheta implicită.',
     'Select a vacuum to save this profile.':'Selectează un aspirator pentru a salva profilul.',
@@ -805,7 +807,15 @@
         if (button.textContent !== text) button.textContent = text;
       });
       q('h2').hidden = c.show_title === false;
-      q('.status').textContent = state === 'returning' && language(h,c) === 'en' ? 'Returning to dock' : pretty(this.tr(state));
+      // A descriptive status sensor may lag or use vendor-specific states.
+      // Keep controls, availability and animations tied to the vacuum itself.
+      const source = h.states[c.status_entity];
+      const status = (available(source) && source.state?.trim()) || state;
+      const key = status.toLowerCase().replace(/ +/g,'_');
+      const text = key === 'returning' && language(h,c) === 'en' ? 'Returning to dock'
+        : pretty(this.tr(Object.hasOwn(RO,key) ? key : status));
+      const prefix = String(c.status_label ?? '').trim();
+      q('.status').textContent = prefix ? prefix+' · '+text : text;
       q('.scene').className = 'scene '+state;
       this.updateMap();
       const sensor = (key,fallback) => {

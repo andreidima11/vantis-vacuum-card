@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-![Version](https://img.shields.io/badge/version-0.6.1-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
+![Version](https://img.shields.io/badge/version-0.6.2-blue) ![HACS](https://img.shields.io/badge/HACS-Custom-orange)
 
 Control one or more robot vacuums from a single Home Assistant dashboard card. Swipe between robots, check cleaning progress or open the map without leaving the dashboard.
 
@@ -27,6 +27,7 @@ language: auto
 # child_lock_entity: switch.robot_child_lock
 # voice_volume_entity: number.robot_voice_volume
 # last_clean_entity: sensor.robot_last_clean_end
+# status_entity: sensor.robot_status
 map_entity: image.roborock_map
 battery_entity: sensor.robot_battery
 area_entity: sensor.robot_cleaned_area
@@ -84,6 +85,10 @@ Use the main card to start or pause, stop (`vacuum.stop`) or return to the dock.
 
 Settings groups fan speed and cleaning modes under **Cleaning**, and child lock and voice volume under **Device**. When only one group is available, its controls open directly.
 
+## Status
+
+Choose **Entities → Status** for each vacuum to display a more detailed state under its title. Use `status_entity` in YAML and optionally set `status_label` as a prefix. A missing, empty, unknown or unavailable status falls back to the vacuum state. The vacuum itself still drives animations, layout and commands.
+
 ## Progress and cleaning history
 
 Set **Progress** (`progress_entity`) to a percentage from 0 to 100. You can use a `sensor`, `number` or `input_number`. A unique matching percentage sensor on the same device is picked up automatically. Use `progress_label` to rename the bar. Missing, invalid and out-of-range readings hide it.
@@ -107,6 +112,10 @@ The settings header and the editor show the version of the JavaScript currently 
 Optional entities are discovered at runtime when a unique matching entity belongs to the same device and the frontend exposes the entity registry. Manual configuration overrides discovery.
 
 ## Changelog
+
+### 0.6.2
+
+- Choose an optional status entity for each vacuum.
 
 ### 0.6.1
 
@@ -151,4 +160,4 @@ Optional entities are discovered at runtime when a unique matching entity belong
 
 ## Compatibility
 
-Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.6.1 still needs testing with a live installation.
+Controls depend on the features exposed by your vacuum integration. Map view displays the integration image, not interactive room selection. Browser tests use simulated Home Assistant states. Version 0.6.2 still needs testing with a live installation.
