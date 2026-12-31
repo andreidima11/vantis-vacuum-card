@@ -348,7 +348,17 @@ swipe(80);
 for (const width of [280,360,540]) for (const size of ['small','medium','large']) {
   card.style.width = width+'px';
   card.setConfig({...saved,size});
+  report('docked');
+  const body = where => q(where+' ellipse[rx="134"]').getBoundingClientRect();
+  const normal = body('.unit');
+  check(normal.width > 0 && normal.height > 0,'Robot rendered');
   q('.station-tab').click();
+  const parked = body('.parked');
+  for (const axis of ['width','height']) {
+    check(Math.abs(normal[axis]-parked[axis]) < 0.1,'Matching robot '+axis+' at '+width+' '+size);
+  }
+  const tray = q('.dock-stage svg').getBoundingClientRect();
+  check(Math.abs(parked.left + parked.width/2 - tray.left - tray.width/2) < 0.1,'Centered in bay');
   check(q('.dock-view').scrollWidth <= q('.dock-view').clientWidth+1,'Station controls overflow');
   q('.diagnostics-tab').click();
   check(q('.dock-view').scrollWidth <= q('.dock-view').clientWidth+1,'Station diagnostics overflow');

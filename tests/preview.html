@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vantis Vacuum Card previews</title>
+<style>
+  body {margin:0;display:flex;align-items:center;justify-content:center;gap:26px;
+    min-height:100vh;background:radial-gradient(ellipse at 33% 0,#223751,#08101b 90%);overflow:hidden}
+  vantis-vacuum-card {width:368px;--primary-font-family:"Liberation Sans",sans-serif}
+</style>
+<body>
+<script src="../vantis-vacuum-card.js"></script>
+<script>
+// Local stand-ins for the HA frontend's icon element and integration data.
+const paths = {
+  'robot-vacuum':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18h6',
+  'home-import-outline':'M2 11l10-8 10 8M5 10v11h14V10M8 14h8m-3-3 3 3-3 3',
+  'battery':'M3 6h16v12H3zM22 10v4M6 9v6m3-6v6m3-6v6m3-6v6',
+  'map-outline':'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',
+  'tune-variant':'M3 6h5m5 0h8M3 12h10m5 0h3M3 18h5m5 0h8M8 4h4v4H8zM14 10h4v4h-4zM8 16h4v4H8z',
+  'pause':'M6 4h4v16H6zM14 4h4v16h-4z', 'play':'M6 3l15 9-15 9z', 'stop':'M5 5h14v14H5z',
+  'delete-outline':'M3 5h18M6 5l1 16h10l1-16M9 5V2h6v3m-5 5v6m4-6v6',
+  'heat-wave':'M5 21c-6-7 6-11 0-18M12 21c-6-7 6-11 0-18M19 21c-6-7 6-11 0-18',
+  'water-outline':'M12 2C10 6 4 11 4 15a8 7 0 0 0 16 0c0-4-6-9-8-13Z',
+  'lock-outline':'M5 10h14v11H5zM8 10V6a4 4 0 1 1 8 0v4M12 14v3',
+  'history':'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l4 2',
+  'water-check-outline':'M12 2C10 6 4 11 4 15a8 7 0 0 0 16 0c0-4-6-9-8-13ZM8 14l3 3 5-6',
+  'water-alert-outline':'M12 2C10 6 4 11 4 15a8 7 0 0 0 16 0c0-4-6-9-8-13ZM12 10v4m0 3v.2',
+  'spray-bottle':'M6 3h12v3h-5v4l4 4v7H6v-8l3-3V6H6zM7 15h9',
+  'alert-circle-outline':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v6m0 4v.1',
+  'timer-outline':'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 10v4l3 2M9 2h6m2 5 2-2',
+  'filter-outline':'M3 6h18M6 12h12m-9 6h6'
+};
+customElements.define('ha-icon',class extends HTMLElement {
+  static get observedAttributes(){return ['icon'];}
+  attributeChangedCallback(_,old,icon) {
+    const key = icon.slice(4), solid = ['stop','pause','play'].includes(key);
+    const root = this.shadowRoot || this.attachShadow({mode:'open'});
+    root.innerHTML = `<svg style="width:var(--mdc-icon-size);height:var(--mdc-icon-size)" viewBox="0 0 24 24">
+      <path d="${paths[key] || ''}" fill="${solid?'currentColor':'none'}" stroke="currentColor"
+        stroke-linecap="round" stroke-linejoin="round" stroke-width="${solid?0:1.85}"/></svg>`;
+  }
+});
+const state = (state,attributes={})=>({state,attributes});
+function render(mode) {
+  const running = mode === 'cleaning';
+  const docked = ['idle','drying'].includes(mode);
+  const card = document.createElement('vantis-vacuum-card');
+  document.body.append(card);
+  card.setConfig({
+    entity:'vacuum.downstairs',name:'Downstairs',show_dock:true,dock_name:'Downstairs station',
+    map_entity:'image.map',progress_entity:'sensor.progress',vacuums:[{entity:'vacuum.upstairs',name:'Upstairs'}],
+    dock_drying_entity:'switch.dry',dock_emptying_entity:'switch.empty',dock_washing_entity:'switch.wash',
+    dock_child_lock_entity:'switch.lock',dock_empty_mode_entity:'select.mode',
+    dock_clean_water_entity:'binary_sensor.clean',dock_dirty_water_entity:'binary_sensor.dirty',
+    dock_fluid_entity:'binary_sensor.fluid',dock_error_entity:'sensor.error',
+    dock_drying_time_entity:mode==='drying'?'sensor.time':undefined,
+    dock_drying_status_entity:'binary_sensor.dry'
+  });
+  card.hass = {language:'en',states:{
+    'vacuum.downstairs':state(docked?'docked':'cleaning',{cleaned_area:'42 m²',cleaning_time:37,
+      last_clean_end:'2026-03-16T08:30:00Z',battery_level:running?74:96,supported_features:8252,fan_speed:'balanced'}),
+    'sensor.progress':state('68'),'switch.dry':state(mode==='drying'?'on':'off'),
+    'switch.empty':state('off'),'switch.wash':state('off'),'switch.lock':state('on'),
+    'select.mode':state('smart',{options:['smart','light']}),'sensor.time':state('10680',{unit_of_measurement:'s'}),
+    'binary_sensor.clean':state('off'),'binary_sensor.dirty':state('off'),'binary_sensor.fluid':state('off'),
+    'sensor.error':state('ok'),'binary_sensor.dry':state(mode==='drying'?'on':'off')
+  }};
+  const q = key => card.shadowRoot.querySelector(key);
+  if (mode==='drying'||mode==='diagnostics') q('.station-tab').click();
+  if (mode==='diagnostics') q('.diagnostics-tab').click();
+  for (const a of q('.deck').getAnimations({subtree:true})) { a.pause(); a.currentTime=780; }
+  if (card.scrollWidth > card.clientWidth || card.offsetHeight > innerHeight-24) throw Error('Preview overflow');
+}
+const station = location.hash === '#station';
+render(station?'drying':'cleaning');
+render(station?'diagnostics':'idle');
+document.body.dataset.ready = 'true';
+</script>

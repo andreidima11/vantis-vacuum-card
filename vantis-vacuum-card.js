@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v0.7.0 */
+/* Vantis Vacuum Card v0.7.1 */
 (() => {
-  const VERSION = '0.7.0';
+  const VERSION = '0.7.1';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -219,8 +219,9 @@
         ${robotBody('')}
       </g>
     </svg>`;
-  // A low tray, recessed charging bay and two removable tanks. Reuse the
-  // robot's geometry with a shallower viewing angle inside the bay.
+  // Both scenes share the robot's geometry. Compensate for this uniform scale
+  // in the station viewport so it occupies the same pixels on either tab.
+  const bayScale = 0.67;
   const dockArt = `
     <svg viewBox="0 0 360 316" aria-hidden="true">
       <defs>
@@ -246,24 +247,24 @@
       <ellipse class="beacon" cx="180" cy="271" rx="139" ry="32" fill="none" stroke="currentColor" stroke-width="2"/>
       <ellipse cx="180" cy="268" rx="112" ry="23" fill="url(#bay-shadow)"/>
       <rect x="94" y="46" width="172" height="208" rx="12" fill="url(#porcelain)"/>
-      <path d="M100 199H260V251H100Z" fill="url(#cavity)"/>
+      <path d="M100 173H260V251H100Z" fill="url(#cavity)"/>
       <path d="M97 241H263L273 269Q273 278 261 279H99Q87 278 87 269Z" fill="url(#bay-body)"/>
       <path d="M99 235H261L272 265Q274 273 262 273H98Q86 273 88 265Z" fill="url(#bay-lid)"/>
       <path d="M109 238H251L256 263H104Z" fill="#48596c"/>
       <path d="M113 243H247M112 249H248M111 255H249" stroke="#18283c" stroke-width="2"/>
       <path d="M148 231H159M201 231H212" stroke="#e3c18d" stroke-width="4" stroke-linecap="round"/>
-      <g class="parked" transform="translate(66.6 182) scale(.63 .46)">${robotBody('bay-')}</g>
-      <rect x="94" y="131" width="172" height="80" rx="6" fill="url(#porcelain)"/>
-      <path d="M96 143H264" stroke="#7f8ea1"/>
-      <path d="M96 144H264" stroke="#fff" stroke-opacity=".86"/>
-      <rect x="164" y="160" width="32" height="7" rx="3.5" fill="#33445b"/>
-      <rect class="lamp" x="170" y="162" width="20" height="3" rx="1.5" fill="currentColor"/>
+      <g class="parked" transform="translate(180 142) scale(${bayScale}) translate(-180 0)">${robotBody('bay-')}</g>
+      <rect x="94" y="120" width="172" height="60" rx="6" fill="url(#porcelain)"/>
+      <path d="M96 131H264" stroke="#7f8ea1"/>
+      <path d="M96 132H264" stroke="#fff" stroke-opacity=".86"/>
+      <rect x="164" y="152" width="32" height="7" rx="3.5" fill="#33445b"/>
+      <rect class="lamp" x="170" y="154" width="20" height="3" rx="1.5" fill="currentColor"/>
       <path d="M94 30L101 18Q104 13 112 13H169Q177 13 179 22L182 17Q184 13 191 13H248Q256 13 259 18L266 30Z" fill="url(#bay-lid)"/>
       <path d="M112 21H164M196 21H248" stroke="#9eafbf" stroke-width="3" stroke-linecap="round"/>
-      <rect x="94" y="27" width="172" height="115" rx="6" fill="url(#porcelain)"/>
-      <rect x="96" y="28" width="168" height="113" rx="5" fill="url(#flutes)"/>
-      <path d="M180 18V142" stroke="#75859c" stroke-opacity=".46" stroke-width="1.5"/>
-      <path d="M181 27V141" stroke="#fff" stroke-opacity=".6"/>
+      <rect x="94" y="27" width="172" height="103" rx="6" fill="url(#porcelain)"/>
+      <rect x="96" y="28" width="168" height="101" rx="5" fill="url(#flutes)"/>
+      <path d="M180 18V130" stroke="#75859c" stroke-opacity=".46" stroke-width="1.5"/>
+      <path d="M181 27V129" stroke="#fff" stroke-opacity=".6"/>
       <g class="steam" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
         <path d="M67 216q-7 -8 0 -16t0 -16"/><path d="M78 212q-7 -8 0 -16t0 -16"/>
         <path d="M282 212q7 -8 0 -16t0 -16"/><path d="M293 216q7 -8 0 -16t0 -16"/>
@@ -349,8 +350,9 @@
     .remaining {color:var(--ink); font-size:13px; white-space:nowrap; padding:5px 10px;
       background:var(--surface); border-radius:12px; border:1px solid var(--line)}
     .dock-stage {color:var(--signal); background:radial-gradient(ellipse closest-side,var(--glow),transparent);
-      height:calc(var(--stage) + 52px); margin:4px 0 var(--gap)}
-    .dock-stage svg {display:block; width:100%; height:100%}
+      margin:4px 0 var(--gap)}
+    .has-station {--robot-width:min(var(--robot),calc(var(--rest) * 2.1))}
+    .dock-stage svg {display:block; width:calc(var(--robot-width) / ${bayScale}); height:auto; margin:auto}
     .dock-view:not(.occupied) .parked,.steam,.wash-wave,.airflow {display:none}
     .lamp {filter:drop-shadow(0 0 3px currentColor)}
     .beacon {opacity:.45; filter:drop-shadow(0 0 4px currentColor)}
@@ -410,6 +412,8 @@
     @media(prefers-reduced-motion:reduce) {* {animation:none!important}}
     .rest .scene {height:var(--rest)}
     .rest .scene svg {height:99%}
+    .has-station .scene svg {width:var(--robot-width); height:auto}
+    .has-station.rest .scene svg {transform:translateY(-7%)}
     .rest:not(.mapping) {--gap:8px}
     .map-view {height:calc(var(--stage) + 60px); background:var(--base); border-radius:14px; margin-top:10px}
     .map-view img {position:absolute; width:100%; height:100%; object-fit:contain; transform:scale(1.12)}
@@ -539,6 +543,7 @@
       const q = s => this.q(s);
       this._dockRows = [];
       if (!this.config.show_dock) return;
+      q('ha-card').classList.add('has-station');
       q('.view-tabs').hidden = false;
       q('.dock-stage').innerHTML = dockArt;
       const show = dock => {
