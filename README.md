@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-[![Release](https://img.shields.io/badge/release-v1.1.3-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
+[![Release](https://img.shields.io/badge/release-v1.1.4-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
 
 A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
@@ -41,7 +41,9 @@ The card looks for matching sensors on the vacuum's device. If a sensor is missi
 
 Enable **Appearance → Compact view** or add `compact: true` to a vacuum profile. The small view shows the animated robot, status and battery. It shows cleaning progress when available and the last clean time at rest.
 
-With **Station** enabled, the compact view switches to the station animation during mop washing, drying or dust emptying. The drying countdown appears when available. When the task ends, the robot view returns. If the title is hidden and there is no timer, progress or cleaning history to display, the battery gauge sits below the status.
+With **Station** enabled, the compact view switches to the station animation during mop washing, drying or dust emptying. The battery stays at the upper right. Washing and emptying show only the activity and animation alongside the battery and optional title. The robot view returns when the task ends.
+
+To show a countdown during drying, open **Station → Mop drying → Mop drying time remaining** and select a remaining-time sensor (`dock_drying_time_entity`). Clear the field to hide the countdown.
 
 Tap anywhere to open the full card at your chosen size. You can then use the controls, open the station or swipe between vacuums. Tap the up arrow or press Escape to collapse the card. Opening it sends no command to the vacuum. Leave the dashboard row height on automatic.
 
@@ -183,6 +185,11 @@ The settings header and the editor show the version of the JavaScript currently 
 - `noctis`: follows active theme variables with dark Noctis-style fallbacks.
 
 ## Changelog
+
+### 1.1.4
+
+- Keep the compact battery at the upper right and remove the battery gauge.
+- Group the optional remaining-time sensor with the mop drying status. Hide the countdown during washing and emptying.
 
 ### 1.1.3
 

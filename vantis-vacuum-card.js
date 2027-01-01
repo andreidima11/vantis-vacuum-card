@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.1.3 */
+/* Vantis Vacuum Card v1.1.4 */
 (() => {
-  const VERSION = '1.1.3';
+  const VERSION = '1.1.4';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -61,6 +61,12 @@
     if (key !== 'entity') labels[key.slice(0, -7)] = title;
   }
   for (const key of dockKeys) labels[key.slice(0,-7)] = dockFields[key][0];
+  // Sensors may supply a duration in their own unit or a preformatted clock.
+  function isDuration(value) {
+    return /^\d+(?:[.,]\d+)?$/.test(value) ||
+      /^\d+:[0-5]\d(?::[0-5]\d)?$/.test(value) ||
+      /^\d+\s*(?:h|min|s|m)(?:\s+\d+\s*(?:min|m|s))*$/i.test(value);
+  }
   const dockRunning = s => available(s) && ['on','running','active','drying','washing','emptying'].includes(s.state.toLowerCase());
   const RO = {
     returning_home:'Revenire la stație', going_home:'Revenire la stație', returning_to_base:'Revenire la stație',
@@ -73,6 +79,8 @@
     Controls:'Comenzi', Diagnostics:'Diagnostic', 'Dust emptying':'Golire praf', 'Mop drying':'Uscare mop',
     'Mop washing':'Spălare mop', 'Empty mode':'Mod de golire', 'Clean water box':'Rezervor apă curată',
     'Dirty water box':'Rezervor apă murdară', 'Cleaning fluid':'Soluție de curățare', 'Dock error':'Eroare stație',
+    'Mop drying time remaining':'Timp rămas pentru uscarea mopului',
+    'Optional. Leave empty to hide the countdown.':'Opțional. Lasă câmpul gol pentru a ascunde timpul rămas.',
     'Drying status':'Stare uscare', 'Drying time left':'Timp de uscare rămas', 'Strainer time left':'Timp rămas sită',
     'Resolve dock error':'Rezolvă eroarea stației', 'Robot docked':'Robot andocat', 'Robot away':'Robot plecat',
     'Docking status unknown':'Andocare necunoscută', 'Dock needs attention':'Verifică stația',
@@ -575,7 +583,7 @@
     .error-text:empty {display:none}
     ha-card.compact {padding:8px 34px 8px 9px;border-radius:20px}
     /* Equal outer rows center the text as a group, even when only one line remains. */
-    .compact #robot-face {display:grid;grid-template-columns:clamp(62px,23cqw,90px) minmax(0,1fr);
+    .compact #robot-face {display:grid;grid-template-columns:clamp(62px,23cqw,90px) minmax(0,1fr) fit-content(32%);
       --art-height:clamp(64px,22cqw,84px);min-height:var(--art-height);
       grid-template-rows:1fr auto auto 1fr;column-gap:clamp(7px,3cqw,14px)}
     .compact .scene,.compact .mini-station {grid-area:1/1/-1/2;align-self:center;height:var(--art-height)}
@@ -584,21 +592,18 @@
     .compact .mini-station svg {width:100%;height:100%}
     .compact .grid {background-size:16px 16px}
     .compact .view-tabs,.compact .stats,.compact .controls,.compact .map-toggle,.compact + nav {display:none}
-    .compact #robot-face>header {grid-area:2/2;min-width:0;gap:6px}
-    .compact .progress,.compact .last-clean,.compact .mini-time {grid-area:3/2;min-width:0}
+    .compact #robot-face>header {display:contents}
+    .compact #robot-face>header>div {grid-area:2/2;min-width:0}
+    .compact .progress,.compact .last-clean,.compact .mini-time {grid-area:3/2/4/-1;min-width:0}
     .compact h2 {font-size:15px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .compact .battery {font-size:12px;gap:3px;flex-shrink:0;padding:4px 7px;border-radius:14px;
-      background:color-mix(in srgb,var(--mint) 10%,transparent)}
+    .compact .battery {grid-area:1/3/3/4;align-self:start;justify-self:end;min-width:0;max-width:100%;
+      font-size:12px;gap:3px;padding-top:2px}
+    .compact .battery span {min-width:0}
     .compact .battery ha-icon,.mini-time ha-icon {--mdc-icon-size:16px}
     .compact .status {font-size:13px;gap:7px;line-height:1.3}
     .compact .status:before {background:var(--accent)}
     .compact h2[hidden]+.status {font-size:clamp(14px,4.2cqw,16px);font-weight:600;letter-spacing:-.015em;color:var(--ink)}
     .mini-time {display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub);margin-top:5px}
-    .compact #robot-face>header.battery-row {flex-direction:column;align-items:stretch;gap:9px}
-    .compact .battery-row .battery {max-width:none;gap:6px;padding:0;background:none}
-    .battery-row .battery:before {content:'';order:1;flex:1;height:4px;border-radius:4px;
-      background:linear-gradient(to right,currentColor var(--charge),var(--line) var(--charge))}
-    .battery-row .battery span {order:2;max-width:60%}
     .compact .progress {margin:6px 0 0;display:flex;flex-direction:row-reverse;align-items:center;gap:8px}
     .compact .progress-heading {margin:0;font-size:12px}
     .compact .progress-heading span {display:none}
@@ -610,7 +615,10 @@
     .shrink {top:var(--pad);right:var(--pad);width:36px;padding:0}
     .expanded .view-tabs,.expanded #robot-face>header {margin-right:40px;min-height:38px}
     .expanded.has-station #robot-face>header {margin-right:0}
-    @container (max-width:240px) {.compact #robot-face {display:block}.compact .scene,.compact .mini-station {display:none}}
+    @container (max-width:240px) {
+      .compact #robot-face {grid-template-columns:0 minmax(0,1fr) fit-content(36%);column-gap:5px}
+      .compact .scene,.compact .mini-station {display:none}
+    }
     @container (max-width:320px) {ha-card {padding:12px} .stats small {font-size:10px} .stats strong {font-size:16px}}
   `;
 
@@ -765,9 +773,12 @@
       const dry = available(drying) ? dockRunning(drying) : active('dock_drying_entity');
       const task = active('dock_washing_entity') ? 'washing' : active('dock_emptying_entity') ? 'emptying' : dry ? 'drying' : '';
       view.dataset.task = task;
-      const remaining = states[c.dock_drying_time_entity];
-      q('.remaining').hidden = !dry || !available(remaining);
-      q('.remaining').textContent = this.dockReading('dock_drying_time_entity',remaining)[0];
+      const remaining = task === 'drying' && c.dock_drying_time_entity
+        ? states[c.dock_drying_time_entity] : null;
+      const rawTime = available(remaining) ? remaining.state.trim() : '';
+      const countdown = isDuration(rawTime) ? this.dockReading('dock_drying_time_entity',remaining)[0] : '';
+      q('.remaining').hidden = !countdown;
+      q('.remaining').textContent = countdown;
       q('.view-tabs').setAttribute('aria-label',vacuumName(this._hass,c));
       q('.robot-tab span').textContent = this.label('robot');
       q('.station-tab span').textContent = t('Station');
@@ -820,9 +831,9 @@
         q('.scene').hidden = true;
         q('.progress').hidden = q('.last-clean').hidden = true;
         q('.status').textContent = this.label('dock_'+task);
-        if (task === 'drying' && !q('.remaining').hidden) {
+        if (countdown) {
           q('.mini-time').hidden = false;
-          q('.mini-time span').textContent = q('.remaining').textContent;
+          q('.mini-time span').textContent = countdown;
         }
       } else if (stage.parentNode !== view) {
         view.insertBefore(stage,q('.dock-tabs'));
@@ -1375,12 +1386,6 @@
       q('.shrink').hidden = !this.expanded;
       q('.shrink').setAttribute('aria-label',this.tr('Collapse card'));
       q('.mini-open').hidden = !mini;
-      const header = q('#robot-face>header');
-      const charge = mini ? percent({state:battery}) : null;
-      const batteryRow = mini && charge != null && q('h2').hidden && q('.mini-time').hidden &&
-        q('.progress').hidden && q('.last-clean').hidden;
-      header.classList.toggle('battery-row',batteryRow);
-      if (batteryRow) header.style.setProperty('--charge',charge+'%');
       if (mini) q('.mini-open').setAttribute('aria-label',[vacuumName(h,c),q('.status').textContent,
         q('.mini-time').hidden ? '' : q('.mini-time span').textContent,
         q('.battery span').textContent,q('.progress').hidden ? '' : progress+'%',this.tr('Expand card')].filter(Boolean).join(' · '));
@@ -1535,7 +1540,7 @@
         const [caption,...domains] = fields[key] || [dockFields[key][0],...dockFields[key].slice(3)];
         const picker = el('ha-entity-picker',key === 'entity' ? 'vacuum-picker' : key);
         picker.hass = this._hass;
-        picker.label = t(caption);
+        picker.label = t(key === 'dock_drying_time_entity' ? 'Mop drying time remaining' : caption);
         picker.includeDomains = domains;
         picker.value = editing[key] || '';
         picker.allowCustomEntity = true;
@@ -1631,9 +1636,14 @@
             root.querySelector('.dock-note').textContent = t('Entities added')+' · '+count;
           };
           panel.append(note,fill);
+          const drying = ['dock_drying_status_entity','dock_drying_time_entity'];
+          panel.append(el('strong','',t('Mop drying')), ...drying.map(pickerFor),
+            el('small','',t('Optional. Leave empty to hide the countdown.')));
           for (const diagnostic of [false,true]) {
             panel.append(el('strong','',t(diagnostic ? 'Diagnostics' : 'Controls')));
-            for (const key of dockKeys.filter(k => isDiagnostic(k) === diagnostic)) panel.append(pickerFor(key));
+            for (const key of dockKeys) {
+              if (!drying.includes(key) && isDiagnostic(key) === diagnostic) panel.append(pickerFor(key));
+            }
           }
           const custom = el('details');
           custom.append(el('summary','',t('Labels')));

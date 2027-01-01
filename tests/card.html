@@ -286,6 +286,11 @@ click('.fill-dock');
 check(saved.show_dock && !saved.vacuums[0].show_dock && saved.dock_drying_entity === 'switch.base_mop_drying',
   'Fill only from selected device and profile');
 check(Object.keys(stationStates).every(id=>Object.values(saved).includes(id)), 'All dock fields populated');
+check(ed('.dock_drying_time_entity').label === 'Timp rămas pentru uscarea mopului','Romanian drying timer picker');
+choose('.dock_drying_time_entity','');
+check(!('dock_drying_time_entity' in saved),'Remove timer entity');
+choose('.dock_drying_time_entity','sensor.base_mop_drying_remaining_time');
+check(saved.dock_drying_time_entity === 'sensor.base_mop_drying_remaining_time','Set timer entity');
 type('dock_clean_water_label','Apă');
 card.setConfig(saved);
 // Earlier edits left vacuum.b selected. Reconfiguration preserves that selection.
@@ -385,7 +390,10 @@ check(q('.stop').title === 'Stop','Fallback to English');
 const beforeExpand = calls.length;
 function centeredSummary(label) {
   const box = selector => q(selector).getBoundingClientRect();
-  const header = box('#robot-face>header'), face = box('#robot-face');
+  const header = box('#robot-face>header>div'), face = box('#robot-face');
+  const battery = box('.battery');
+  check(Math.abs(battery.top-face.top)<1 && Math.abs(battery.right-face.right)<1,label+' battery top right');
+  check(battery.left >= header.right,label+' battery clear of status');
   const extra = ['.mini-time','.progress','.last-clean'].find(visible);
   const bottom = extra ? box(extra).bottom : header.bottom;
   const delta = (header.top + bottom - face.top - face.bottom)/2;
@@ -429,6 +437,8 @@ for (const [id,art] of [['switch.base_mop_washing','.rinse'],['binary_sensor.bas
   report('docked');
   check(visible('.mini-station') && visible(art) && visible('.parked') && !visible('.scene'),'Compact '+art);
   if (art === '.steam') check(visible('.mini-time') && q('.mini-time span').textContent === '2 h 58 min','Drying timer');
+  else check(!visible('.mini-time') && !visible('.last-clean') && !visible('.progress'),'No extra details for '+art);
+  centeredSummary(art);
   const stage = q('.dock-stage');
   q('.mini-open').click();
   q('.station-tab').click();
@@ -442,25 +452,39 @@ for (const [id,art] of [['switch.base_mop_washing','.rinse'],['binary_sensor.bas
   card.hass=h;
   check(!visible('.mini-station') && visible('.scene') && visible('.last-clean'),'Restore robot');
 }
-// A hidden title and missing timer used to leave the entire lower row empty.
+// Compact station activity must never move the battery or reuse a stale timer.
 h.states['vacuum.a'].attributes.battery_level = 97;
 const dryingId = 'binary_sensor.base_mop_drying';
 const timerId = 'sensor.base_mop_drying_remaining_time';
 h.states[dryingId].state = 'on';
 for (const width of [280,360,540]) {
   card.style.width = width+'px';
-  card.setConfig({entity:'vacuum.a',compact:true,language:'ro',show_title:false,theme:'noctis',
-    show_dock:true,dock_drying_status_entity:dryingId,dock_drying_time_entity:timerId});
-  h.states[timerId].state = 'unavailable';
+  const profile = {entity:'vacuum.a',compact:true,language:'ro',show_title:false,theme:'noctis',
+    show_dock:true,dock_drying_status_entity:dryingId};
+  card.setConfig(profile);
   report('docked');
-  check(q('.status').textContent === 'Uscare mop' && !visible('h2') && !visible('.mini-time'),'Titleless drying');
-  check(q('.battery').getBoundingClientRect().top > q('.status').getBoundingClientRect().bottom,'Separate battery row');
-  check(q('.battery span').textContent === '97%' && getComputedStyle(q('.battery')).getPropertyValue('--charge').trim() === '97%','Battery value');
+  check(q('.status').textContent === 'Uscare mop' && !visible('h2') && !visible('.mini-time'),'No configured timer');
+  check(q('.battery span').textContent === '97%','Battery value');
   centeredSummary('Titleless station');
+  card.setConfig({...profile,dock_drying_time_entity:timerId,
+    dock_washing_entity:'switch.base_mop_washing',dock_emptying_entity:'switch.base_dust_emptying'});
+  for (const invalid of ['unavailable','unknown','','-1','invalid']) {
+    h.states[timerId].state = invalid;
+    card.hass=h;
+    check(!visible('.mini-time'),'No invalid timer '+invalid);
+    centeredSummary('Drying without time');
+  }
   h.states[timerId].state = '10680';
   card.hass=h;
-  check(visible('.mini-time') && !q('.battery-row'),'Timer replaces battery gauge');
+  check(visible('.mini-time') && q('.mini-time span').textContent === '2 h 58 min','Show valid timer');
   centeredSummary('Drying time');
+  for (const id of ['switch.base_mop_washing','switch.base_dust_emptying']) {
+    h.states[id].state = 'on';
+    card.hass=h;
+    check(!visible('.mini-time') && q('.remaining').hidden && !visible('.last-clean') && !visible('.progress'),'Only activity '+id);
+    centeredSummary(id);
+    h.states[id].state = 'off';
+  }
 }
 h.states[dryingId].state = 'off';
 card.setConfig({entity:'vacuum.a',compact:true,show_title:false,show_dock:false});
