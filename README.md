@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-[![Release](https://img.shields.io/badge/release-v1.0.1-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-custom_repository-41bdf5)](#installation)
+[![Release](https://img.shields.io/badge/release-v1.0.1-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
 
 A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
@@ -10,12 +10,21 @@ A Home Assistant dashboard card for robot vacuums and their cleaning stations. S
 
 ## Installation
 
-1. Open HACS and choose **Custom repositories** from the menu.
-2. Add `https://github.com/andreidima11/vantis-vacuum-card` under **Dashboard**.
-3. Download **Vantis Vacuum Card**, then reload your dashboard.
-4. Edit your dashboard, add **Vantis Vacuum Card** and choose a vacuum.
+### HACS
 
-For a manual installation, download [vantis-vacuum-card.js](https://github.com/andreidima11/vantis-vacuum-card/releases/latest/download/vantis-vacuum-card.js) to `/config/www/` and register `/local/vantis-vacuum-card.js` as a JavaScript module in your dashboard resources.
+1. Open HACS in Home Assistant and search for **Vantis Vacuum Card**.
+2. Select the card, click **Download**, then reload your dashboard.
+3. Edit your dashboard, add **Vantis Vacuum Card** and choose a vacuum.
+
+### If the card doesn't appear in search
+
+1. Open the HACS menu and choose **Custom repositories**.
+2. Add `https://github.com/andreidima11/vantis-vacuum-card` under **Dashboard**.
+3. Return to HACS and follow the installation steps above.
+
+### Manual installation
+
+Download [vantis-vacuum-card.js](https://github.com/andreidima11/vantis-vacuum-card/releases/latest/download/vantis-vacuum-card.js) to `/config/www/` and register `/local/vantis-vacuum-card.js` as a JavaScript module in your dashboard resources.
 
 ## Configuration
 
