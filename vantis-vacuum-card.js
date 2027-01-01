@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.1.0 */
+/* Vantis Vacuum Card v1.1.1 */
 (() => {
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -203,23 +203,65 @@
         <circle cx="182" cy="167" r="1.6" fill="#a5dfff"/>
         <path d="M147 168H156M204 168H213" stroke="#526982" stroke-width="3" stroke-linecap="round"/>
     `;
+  const stationDefs = prefix => `
+        <linearGradient id="${prefix}porcelain">
+          <stop stop-color="#8696ac"/><stop offset=".045" stop-color="#cedae7"/>
+          <stop offset=".17" stop-color="#f8fbff"/><stop offset=".4" stop-color="#edf2f8"/>
+          <stop offset=".76" stop-color="#d4deeb"/><stop offset=".95" stop-color="#b2c1d3"/><stop offset="1" stop-color="#8496ac"/>
+        </linearGradient>
+        <linearGradient id="${prefix}cavity" x2="0" y2="1">
+          <stop stop-color="#070f1c"/><stop offset=".8" stop-color="#47586d"/><stop offset="1" stop-color="#7286a0"/>
+        </linearGradient>
+        <pattern id="${prefix}flutes" patternUnits="userSpaceOnUse" width="13" height="12">
+          <path d="M2 0V12" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+          <path d="M9 0V12" stroke="#617792" stroke-opacity=".13" stroke-width="4"/>
+        </pattern>
+        <radialGradient id="${prefix}plinth">
+          <stop stop-color="currentColor" stop-opacity=".38"/><stop offset=".72" stop-color="currentColor" stop-opacity=".17"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+        </radialGradient>`;
+  const stationGlow = prefix => `
+      <ellipse cx="180" cy="271" rx="178" ry="45" fill="url(#${prefix}plinth)"/>`;
+  const stationBase = prefix => `
+      <ellipse cx="180" cy="268" rx="112" ry="23" fill="url(#${prefix}shadow)"/>
+      <rect x="94" y="46" width="172" height="208" rx="12" fill="url(#${prefix}porcelain)"/>
+      <path d="M100 173H260V251H100Z" fill="url(#${prefix}cavity)"/>
+      <path d="M97 241H263L273 269Q273 278 261 279H99Q87 278 87 269Z" fill="url(#${prefix}body)"/>
+      <path d="M99 235H261L272 265Q274 273 262 273H98Q86 273 88 265Z" fill="url(#${prefix}lid)"/>
+      <path d="M109 238H251L256 263H104Z" fill="#48596c"/>
+      <path d="M113 243H247M112 249H248M111 255H249" stroke="#18283c" stroke-width="2"/>
+      <path d="M148 231H159M201 231H212" stroke="#e3c18d" stroke-width="4" stroke-linecap="round"/>`;
+  const stationFront = prefix => `
+      <rect x="94" y="120" width="172" height="60" rx="6" fill="url(#${prefix}porcelain)"/>
+      <path d="M96 131H264" stroke="#7f8ea1"/>
+      <path d="M96 132H264" stroke="#fff" stroke-opacity=".86"/>
+      <rect x="164" y="152" width="32" height="7" rx="3.5" fill="#33445b"/>
+      <rect class="lamp" x="170" y="154" width="20" height="3" rx="1.5" fill="currentColor"/>
+      <path d="M94 30L101 18Q104 13 112 13H169Q177 13 179 22L182 17Q184 13 191 13H248Q256 13 259 18L266 30Z" fill="url(#${prefix}lid)"/>
+      <path d="M112 21H164M196 21H248" stroke="#9eafbf" stroke-width="3" stroke-linecap="round"/>
+      <rect x="94" y="27" width="172" height="103" rx="6" fill="url(#${prefix}porcelain)"/>
+      <rect x="96" y="28" width="168" height="101" rx="5" fill="url(#${prefix}flutes)"/>
+      <path d="M180 18V130" stroke="#75859c" stroke-opacity=".46" stroke-width="1.5"/>
+      <path d="M181 27V129" stroke="#fff" stroke-opacity=".6"/>`;
   const artwork = `
     <div class="floor"><div class="grid"></div></div>
     <svg viewBox="0 0 360 224" aria-hidden="true">
       <defs>
-        ${robotDefs('')}
+        ${robotDefs('home-')}
+        ${stationDefs('home-')}
       </defs>
       <g class="station">
-        <rect x="106" y="12" width="148" height="67" rx="14" fill="#758aa2"/>
-        <rect x="110" y="17" width="140" height="58" rx="11" fill="#263649"/>
-        <rect x="163" y="25" width="34" height="4" rx="2" fill="#7ef6cb"/>
-        <path d="M92 79H268" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+        ${stationGlow('home-')}
+        ${stationBase('home-')}
       </g>
-      <g class="unit">
-        <ellipse class="halo" cx="180" cy="147" rx="153" ry="54" fill="none" stroke="currentColor" stroke-width="2.5"/>
-        ${robotShadow('')}
-        ${robotBody('')}
+      <g class="pose">
+        <g class="unit">
+          <ellipse class="halo" cx="180" cy="147" rx="153" ry="54" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          ${robotShadow('home-')}
+          ${robotBody('home-')}
+        </g>
       </g>
+      <g class="station">${stationFront('home-')}</g>
     </svg>`;
   // Both scenes share the robot's geometry. Compensate for this uniform scale
   // in the station viewport so it occupies the same pixels on either tab.
@@ -231,18 +273,7 @@
     <svg viewBox="0 0 360 316" aria-hidden="true">
       <defs>
         ${robotDefs('bay-')}
-        <linearGradient id="porcelain">
-          <stop stop-color="#8696ac"/><stop offset=".045" stop-color="#cedae7"/>
-          <stop offset=".17" stop-color="#f8fbff"/><stop offset=".4" stop-color="#edf2f8"/>
-          <stop offset=".76" stop-color="#d4deeb"/><stop offset=".95" stop-color="#b2c1d3"/><stop offset="1" stop-color="#8496ac"/>
-        </linearGradient>
-        <linearGradient id="cavity" x2="0" y2="1">
-          <stop stop-color="#070f1c"/><stop offset=".8" stop-color="#47586d"/><stop offset="1" stop-color="#7286a0"/>
-        </linearGradient>
-        <pattern id="flutes" patternUnits="userSpaceOnUse" width="13" height="12">
-          <path d="M2 0V12" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
-          <path d="M9 0V12" stroke="#617792" stroke-opacity=".13" stroke-width="4"/>
-        </pattern>
+        ${stationDefs('bay-')}
         <clipPath id="wash-basin">
           <path d="M104 237H256L267 266Q269 271 259 271H101Q91 271 93 266Z"/>
         </clipPath>
@@ -253,21 +284,10 @@
           <stop stop-color="#fff"/><stop offset=".27" stop-color="#a7edff" stop-opacity=".85"/>
           <stop offset=".7" stop-color="#269fe6" stop-opacity=".38"/><stop offset="1" stop-color="#77eaff"/>
         </radialGradient>
-        <radialGradient id="plinth">
-          <stop stop-color="currentColor" stop-opacity=".38"/><stop offset=".72" stop-color="currentColor" stop-opacity=".17"/>
-          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
-        </radialGradient>
       </defs>
-      <ellipse cx="180" cy="271" rx="178" ry="45" fill="url(#plinth)"/>
+      ${stationGlow('bay-')}
       <ellipse class="beacon" cx="180" cy="271" rx="139" ry="32" fill="none" stroke="currentColor" stroke-width="2"/>
-      <ellipse cx="180" cy="268" rx="112" ry="23" fill="url(#bay-shadow)"/>
-      <rect x="94" y="46" width="172" height="208" rx="12" fill="url(#porcelain)"/>
-      <path d="M100 173H260V251H100Z" fill="url(#cavity)"/>
-      <path d="M97 241H263L273 269Q273 278 261 279H99Q87 278 87 269Z" fill="url(#bay-body)"/>
-      <path d="M99 235H261L272 265Q274 273 262 273H98Q86 273 88 265Z" fill="url(#bay-lid)"/>
-      <path d="M109 238H251L256 263H104Z" fill="#48596c"/>
-      <path d="M113 243H247M112 249H248M111 255H249" stroke="#18283c" stroke-width="2"/>
-      <path d="M148 231H159M201 231H212" stroke="#e3c18d" stroke-width="4" stroke-linecap="round"/>
+      ${stationBase('bay-')}
       <g class="parked-shadow" transform="${parkedPose}">${robotShadow('bay-')}</g>
       <!-- Water sits above the tray shadow and behind every part of the vacuum. -->
       <g class="rinse">
@@ -292,17 +312,7 @@
         </g>
       </g>
       <g class="parked" transform="${parkedPose}">${robotBody('bay-')}</g>
-      <rect x="94" y="120" width="172" height="60" rx="6" fill="url(#porcelain)"/>
-      <path d="M96 131H264" stroke="#7f8ea1"/>
-      <path d="M96 132H264" stroke="#fff" stroke-opacity=".86"/>
-      <rect x="164" y="152" width="32" height="7" rx="3.5" fill="#33445b"/>
-      <rect class="lamp" x="170" y="154" width="20" height="3" rx="1.5" fill="currentColor"/>
-      <path d="M94 30L101 18Q104 13 112 13H169Q177 13 179 22L182 17Q184 13 191 13H248Q256 13 259 18L266 30Z" fill="url(#bay-lid)"/>
-      <path d="M112 21H164M196 21H248" stroke="#9eafbf" stroke-width="3" stroke-linecap="round"/>
-      <rect x="94" y="27" width="172" height="103" rx="6" fill="url(#porcelain)"/>
-      <rect x="96" y="28" width="168" height="101" rx="5" fill="url(#flutes)"/>
-      <path d="M180 18V130" stroke="#75859c" stroke-opacity=".46" stroke-width="1.5"/>
-      <path d="M181 27V129" stroke="#fff" stroke-opacity=".6"/>
+      ${stationFront('bay-')}
       <g class="steam" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
         <path d="M67 216q-7 -8 0 -16t0 -16"/><path d="M78 212q-7 -8 0 -16t0 -16"/>
         <path d="M282 212q7 -8 0 -16t0 -16"/><path d="M293 216q7 -8 0 -16t0 -16"/>
@@ -455,12 +465,22 @@
     .cleaning .halo,.error .halo {animation:pulse 2s ease-in-out infinite}
     .station {display:none}
     .returning .station {display:block}
-    .returning .unit {transform-origin:180px 147px; animation:approach 4s ease-in-out infinite}
+    .returning .halo {display:none}
+    ha-card .front .scene.returning svg {width:100%;height:100%}
+    .returning .lamp {animation:guide 5s ease-in-out -.4s infinite}
+    .returning .unit {transform-origin:180px 147px; transform:translateY(90px) scale(1.24);
+      animation:approach 5s ease-in-out -.4s infinite}
     @keyframes travel {to {background-position:0 -32px,0 -32px}}
     @keyframes pulse {50% {opacity:.2; transform:scale(1.09)}}
     @keyframes approach {
-      0% {transform:translateY(14px)} 76%,92% {transform:translateY(-28px) scale(.8); opacity:1}
-      98% {transform:translateY(-28px) scale(.8); opacity:0} 99% {transform:translateY(14px); opacity:0}
+      0%,100% {transform:translateY(116px) scale(1.32);opacity:0}
+      8% {transform:translateY(116px) scale(1.32);opacity:1}
+      76%,90% {transform:translateY(0) scale(1);opacity:1}
+      99% {transform:translateY(0) scale(1);opacity:0}
+    }
+    @keyframes guide {
+      0%,58%,100% {color:var(--accent)}
+      76%,90% {color:var(--mint)}
     }
     @media(prefers-reduced-motion:reduce) {* {animation:none!important}}
     .rest .scene {height:var(--rest)}
@@ -1253,7 +1273,15 @@
         : pretty(this.tr(Object.hasOwn(RO,key) ? key : status));
       const prefix = String(c.status_label ?? '').trim();
       q('.status').textContent = prefix ? prefix+' · '+text : text;
-      q('.scene').className = 'scene '+state;
+      const scene = q('.scene');
+      if (scene.className !== 'scene '+state) {
+        scene.className = 'scene '+state;
+        const returning = state === 'returning';
+        scene.querySelector('svg').setAttribute('viewBox',returning ? '0 0 360 366' : '0 0 360 224');
+        // Finish at exactly the same position as the parked robot in the Station tab.
+        if (returning) scene.querySelector('.pose').setAttribute('transform',parkedPose);
+        else scene.querySelector('.pose').removeAttribute('transform');
+      }
       this.updateMap();
       const sensor = (key,fallback) => {
         const s = h.states[this.ids[key]];

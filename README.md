@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-[![Release](https://img.shields.io/badge/release-v1.1.0-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
+[![Release](https://img.shields.io/badge/release-v1.1.1-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
 
 A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
@@ -181,6 +181,10 @@ The settings header and the editor show the version of the JavaScript currently 
 - `noctis`: follows active theme variables with dark Noctis-style fallbacks.
 
 ## Changelog
+
+### 1.1.1
+
+- The robot now backs into the same white dock shown in the Station tab. The floor stays still and the dock light turns green at the end of each approach. This works in both layouts without a configured station.
 
 ### 1.1.0
 
