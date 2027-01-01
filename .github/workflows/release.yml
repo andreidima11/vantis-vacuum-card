@@ -56,7 +56,7 @@ jobs:
           file=vantis-vacuum-card.js
           gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
             -H "Accept: application/vnd.github.raw+json" > "$file"
-          grep -Fxq '/* Vantis Vacuum Card v1.1.2 */' "$file"
-          gh release create v1.1.2 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Vantis Vacuum Card v1.1.2" \
-            --notes "Compact view shows the station during mop washing, drying and dust emptying. Profiles without an enabled station now hide the dock artwork and return button."
+          grep -Fxq '/* Vantis Vacuum Card v1.1.3 */' "$file"
+          gh release create v1.1.3 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v1.1.3" \
+            --notes "Restore the return button for vacuums without a configured station. Center the compact view, give the drying timer its own row and show a battery gauge when only the status is visible."

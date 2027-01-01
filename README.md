@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-[![Release](https://img.shields.io/badge/release-v1.1.2-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
+[![Release](https://img.shields.io/badge/release-v1.1.3-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
 
 A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
@@ -41,7 +41,7 @@ The card looks for matching sensors on the vacuum's device. If a sensor is missi
 
 Enable **Appearance → Compact view** or add `compact: true` to a vacuum profile. The small view shows the animated robot, status and battery. It shows cleaning progress when available and the last clean time at rest.
 
-With **Station** enabled, the compact view switches to the station animation during mop washing, drying or dust emptying. The drying countdown appears when available. When the task ends, the robot view returns. Profiles without a station hide the station artwork, tabs and return button.
+With **Station** enabled, the compact view switches to the station animation during mop washing, drying or dust emptying. The drying countdown appears when available. When the task ends, the robot view returns. If the title is hidden and there is no timer, progress or cleaning history to display, the battery gauge sits below the status.
 
 Tap anywhere to open the full card at your chosen size. You can then use the controls, open the station or swipe between vacuums. Tap the up arrow or press Escape to collapse the card. Opening it sends no command to the vacuum. Leave the dashboard row height on automatic.
 
@@ -116,7 +116,7 @@ On the dashboard, swipe left or right across the robot or map, or tap a name bel
 
 ## Controls
 
-Use the main card to start or pause, stop (`vacuum.stop`) or return to the dock when Station is enabled. At rest, Stop disappears and Play sits in the center. A spinner marks a pending command and blocks repeated taps on that button. If Home Assistant reports an error or the expected state is missing after 12 seconds, the card displays a message and releases the button.
+Use the main card to start or pause, stop (`vacuum.stop`) or return to the dock. The return button calls `vacuum.return_to_base` even if you have not configured a station. Only the station tabs, artwork and station-specific controls depend on that setting. At rest, Stop disappears and Play sits in the center. A spinner marks a pending command and blocks repeated taps on that button. If Home Assistant reports an error or the expected state is missing after 12 seconds, the card displays a message and releases the button.
 
 Settings groups fan speed and cleaning modes under **Cleaning**, and child lock and voice volume under **Device**. When only one group is available, its controls open directly.
 
@@ -183,6 +183,11 @@ The settings header and the editor show the version of the JavaScript currently 
 - `noctis`: follows active theme variables with dark Noctis-style fallbacks.
 
 ## Changelog
+
+### 1.1.3
+
+- Restore the return button on vacuum profiles without a station.
+- Center compact card details beside the artwork. Show the drying countdown on a separate line and use a battery gauge when the status would otherwise sit alone.
 
 ### 1.1.2
 

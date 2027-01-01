@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.1.2 */
+/* Vantis Vacuum Card v1.1.3 */
 (() => {
-  const VERSION = '1.1.2';
+  const VERSION = '1.1.3';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -573,27 +573,37 @@
     .error-text {font-size:12px; color:var(--ink); position:absolute; bottom:5px; inset-inline:8px;
       z-index:3; padding:9px; border:1px solid #e86b79; border-radius:10px; background:var(--base); margin:0}
     .error-text:empty {display:none}
-    ha-card.compact {padding:10px 29px 10px 9px;border-radius:20px}
+    ha-card.compact {padding:8px 34px 8px 9px;border-radius:20px}
+    /* Equal outer rows center the text as a group, even when only one line remains. */
     .compact #robot-face {display:grid;grid-template-columns:clamp(62px,23cqw,90px) minmax(0,1fr);
-      align-content:center;column-gap:clamp(6px,3cqw,14px);min-height:clamp(66px,23cqw,88px)}
-    .compact .scene,.compact .mini-station {grid-area:1/1/3/2;align-self:center;height:clamp(66px,23cqw,88px)}
+      --art-height:clamp(64px,22cqw,84px);min-height:var(--art-height);
+      grid-template-rows:1fr auto auto 1fr;column-gap:clamp(7px,3cqw,14px)}
+    .compact .scene,.compact .mini-station {grid-area:1/1/-1/2;align-self:center;height:var(--art-height)}
     ha-card.compact .scene svg {width:118%;height:auto;transform:none}
     .compact .mini-station .dock-stage {height:100%;margin:0}
     .compact .mini-station svg {width:100%;height:100%}
-    ha-card:not(.has-station):not(.rest) .controls {grid-template-columns:repeat(3,minmax(0,1fr))}
     .compact .grid {background-size:16px 16px}
     .compact .view-tabs,.compact .stats,.compact .controls,.compact .map-toggle,.compact + nav {display:none}
-    .compact header,.compact .progress,.compact .last-clean {grid-column:2;min-width:0}
-    .compact header {align-self:end}
-    .compact h2 {font-size:15px;margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .compact .battery {font-size:12px;gap:2px}
-    .compact .battery ha-icon {--mdc-icon-size:16px}
-    .compact .status {font-size:12px;gap:5px}
-    .compact .progress {margin:5px 0 0;align-self:start;display:flex;flex-direction:row-reverse;align-items:center;gap:8px}
+    .compact #robot-face>header {grid-area:2/2;min-width:0;gap:6px}
+    .compact .progress,.compact .last-clean,.compact .mini-time {grid-area:3/2;min-width:0}
+    .compact h2 {font-size:15px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .compact .battery {font-size:12px;gap:3px;flex-shrink:0;padding:4px 7px;border-radius:14px;
+      background:color-mix(in srgb,var(--mint) 10%,transparent)}
+    .compact .battery ha-icon,.mini-time ha-icon {--mdc-icon-size:16px}
+    .compact .status {font-size:13px;gap:7px;line-height:1.3}
+    .compact .status:before {background:var(--accent)}
+    .compact h2[hidden]+.status {font-size:clamp(14px,4.2cqw,16px);font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+    .mini-time {display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub);margin-top:5px}
+    .compact #robot-face>header.battery-row {flex-direction:column;align-items:stretch;gap:9px}
+    .compact .battery-row .battery {max-width:none;gap:6px;padding:0;background:none}
+    .battery-row .battery:before {content:'';order:1;flex:1;height:4px;border-radius:4px;
+      background:linear-gradient(to right,currentColor var(--charge),var(--line) var(--charge))}
+    .battery-row .battery span {order:2;max-width:60%}
+    .compact .progress {margin:6px 0 0;display:flex;flex-direction:row-reverse;align-items:center;gap:8px}
     .compact .progress-heading {margin:0;font-size:12px}
     .compact .progress-heading span {display:none}
     .compact .track {flex:1}
-    ha-card.compact .last-clean {justify-content:start;margin:5px 0 0;font-size:11px;align-self:start}
+    ha-card.compact #robot-face .last-clean {justify-content:start;flex-wrap:nowrap;margin:5px 0 0;font-size:11.5px}
     .mini-open,.shrink {position:absolute;z-index:2;background:transparent;border:none;color:var(--sub)}
     .mini-open {inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:end;padding:0 5px}
     .mini-open:focus-visible {outline-offset:-4px}
@@ -809,9 +819,11 @@
         slot.classList.toggle('fault',fault);
         q('.scene').hidden = true;
         q('.progress').hidden = q('.last-clean').hidden = true;
-        const caption = this.label('dock_'+task);
-        q('.status').textContent = task === 'drying' && !q('.remaining').hidden
-          ? caption+' · '+q('.remaining').textContent : caption;
+        q('.status').textContent = this.label('dock_'+task);
+        if (task === 'drying' && !q('.remaining').hidden) {
+          q('.mini-time').hidden = false;
+          q('.mini-time span').textContent = q('.remaining').textContent;
+        }
       } else if (stage.parentNode !== view) {
         view.insertBefore(stage,q('.dock-tabs'));
       }
@@ -899,6 +911,7 @@
                 <div class="fill"></div>
               </div>
             </div>
+            <div class="mini-time" hidden><ha-icon icon="mdi:timer-outline"></ha-icon><span></span></div>
             <div class="last-clean" hidden><ha-icon icon="mdi:history"></ha-icon><span></span></div>
             <div class="controls">
               <button class="settings" aria-controls="panel" aria-expanded="false"><ha-icon icon="mdi:tune-variant"></ha-icon></button>
@@ -1313,8 +1326,8 @@
         const unit = s.attributes.unit_of_measurement;
         return s.state + (unit ? (unit === '%' ? '' : ' ')+unit : '');
       };
-      q('.battery span').textContent = (String(c.battery_label ?? '').trim() ? this.label('battery')+' ' : '')+
-        sensor('battery_entity',a.battery_level == null ? '—' : a.battery_level+'%');
+      const battery = sensor('battery_entity',a.battery_level == null ? '—' : a.battery_level+'%');
+      q('.battery span').textContent = (String(c.battery_label ?? '').trim() ? this.label('battery')+' ' : '')+battery;
       q('.stats').hidden = resting;
       q('.area').textContent = sensor('area_entity',a.cleaned_area);
       const ds = h.states[this.ids.duration_entity];
@@ -1347,7 +1360,6 @@
       main.disabled = !ok || !(f & (cleaning ? 4 : 8192));
       q('.stop').hidden = resting;
       q('.stop').disabled = resting || !ok || !(f & 8);
-      q('.dock').hidden = !c.show_dock;
       q('.dock').disabled = !ok || !(f & 16);
       q('.stop').title = this.tr('Stop');
       q('h3').textContent = this.tr('Settings');
@@ -1355,6 +1367,7 @@
       this.updateOptions(a,ok);
       this.updateDevice();
       this.updateSections();
+      q('.mini-time').hidden = true;
       this.updateDock(state);
       const mini = this.mini;
       q('ha-card').classList.toggle('compact',mini);
@@ -1362,8 +1375,15 @@
       q('.shrink').hidden = !this.expanded;
       q('.shrink').setAttribute('aria-label',this.tr('Collapse card'));
       q('.mini-open').hidden = !mini;
+      const header = q('#robot-face>header');
+      const charge = mini ? percent({state:battery}) : null;
+      const batteryRow = mini && charge != null && q('h2').hidden && q('.mini-time').hidden &&
+        q('.progress').hidden && q('.last-clean').hidden;
+      header.classList.toggle('battery-row',batteryRow);
+      if (batteryRow) header.style.setProperty('--charge',charge+'%');
       if (mini) q('.mini-open').setAttribute('aria-label',[vacuumName(h,c),q('.status').textContent,
-        q('.battery span').textContent,progress == null ? '' : progress+'%',this.tr('Expand card')].filter(Boolean).join(' · '));
+        q('.mini-time').hidden ? '' : q('.mini-time span').textContent,
+        q('.battery span').textContent,q('.progress').hidden ? '' : progress+'%',this.tr('Expand card')].filter(Boolean).join(' · '));
       this.updatePending();
     }
   }

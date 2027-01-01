@@ -52,7 +52,7 @@ function checkIdleControls() {
     'Only Play in the center while idle');
   const play = q('.main').getBoundingClientRect(), row = q('.controls').getBoundingClientRect();
   check(Math.abs(play.left + play.width/2 - row.left - row.width/2) < 1,'Centered Play');
-  check(visible('.settings') && visible('.dock') === !!card.config.show_dock,'Profile controls');
+  check(visible('.settings') && visible('.dock'),'Profile controls');
 }
 function swipe(dx, dy=0) {
   const panel = q('.front');
@@ -145,7 +145,7 @@ for (const status of ['off','idle','docked','stopped','standby','returning','err
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   check(getComputedStyle(q('.grid')).animationName === (motion && status === 'cleaning' ? 'travel' : 'none'),
     'Floor motion during '+status);
-  check(!visible('.scene .station') && !visible('.dock') && !q('.pose').hasAttribute('transform'),'No station '+status);
+  check(!visible('.scene .station') && visible('.dock') && !q('.pose').hasAttribute('transform'),'No station '+status);
 }
 h.states['vacuum.a'].state = 'cleaning';
 for (const invalid of ['unknown','unavailable','','-1','101']) {
@@ -383,6 +383,16 @@ check(q('.stop').title === 'Oprire','Romanian override');
 card.setConfig({entity:'vacuum.a'});
 check(q('.stop').title === 'Stop','Fallback to English');
 const beforeExpand = calls.length;
+function centeredSummary(label) {
+  const box = selector => q(selector).getBoundingClientRect();
+  const header = box('#robot-face>header'), face = box('#robot-face');
+  const extra = ['.mini-time','.progress','.last-clean'].find(visible);
+  const bottom = extra ? box(extra).bottom : header.bottom;
+  const delta = (header.top + bottom - face.top - face.bottom)/2;
+  check(Math.abs(delta) < 1.5,label+' text offset '+delta);
+  check(q('ha-card').scrollWidth <= q('ha-card').clientWidth+1,label+' overflow');
+}
+
 for (const width of [280,360,540]) {
   card.style.width = width+'px';
   card.setConfig({...config,compact:true,language:'ro',show_dock:true,progress_entity:'sensor.b'});
@@ -390,6 +400,7 @@ for (const width of [280,360,540]) {
   check(visible('.mini-open') && visible('.scene') && !visible('.controls') && !visible('.vacuum-nav'),'Compact layout');
   check(visible('.progress') && q('.progress-heading strong').textContent === '82%','Compact progress');
   check(q('ha-card').offsetHeight < 130 && q('ha-card').scrollWidth <= width,'Compact dimensions');
+  centeredSummary('Progress');
   report('returning');
   for (const compact of [true,false]) {
     if (!compact) q('.mini-open').click();
@@ -406,6 +417,7 @@ for (const width of [280,360,540]) {
   q('.shrink').click();
   report('docked');
   check(visible('.last-clean') && !visible('.progress') && visible('.scene'),'Fold station back to idle summary');
+  centeredSummary('Last clean');
   q('.mini-open').click();
   q('.shrink').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   check(visible('.mini-open'),'Escape collapses');
@@ -416,7 +428,7 @@ for (const [id,art] of [['switch.base_mop_washing','.rinse'],['binary_sensor.bas
   card.setConfig(withStation);
   report('docked');
   check(visible('.mini-station') && visible(art) && visible('.parked') && !visible('.scene'),'Compact '+art);
-  if (art === '.steam') check(q('.status').textContent.includes('2 h 58 min'),'Drying timer');
+  if (art === '.steam') check(visible('.mini-time') && q('.mini-time span').textContent === '2 h 58 min','Drying timer');
   const stage = q('.dock-stage');
   q('.mini-open').click();
   q('.station-tab').click();
@@ -430,8 +442,38 @@ for (const [id,art] of [['switch.base_mop_washing','.rinse'],['binary_sensor.bas
   card.hass=h;
   check(!visible('.mini-station') && visible('.scene') && visible('.last-clean'),'Restore robot');
 }
+// A hidden title and missing timer used to leave the entire lower row empty.
+h.states['vacuum.a'].attributes.battery_level = 97;
+const dryingId = 'binary_sensor.base_mop_drying';
+const timerId = 'sensor.base_mop_drying_remaining_time';
+h.states[dryingId].state = 'on';
+for (const width of [280,360,540]) {
+  card.style.width = width+'px';
+  card.setConfig({entity:'vacuum.a',compact:true,language:'ro',show_title:false,theme:'noctis',
+    show_dock:true,dock_drying_status_entity:dryingId,dock_drying_time_entity:timerId});
+  h.states[timerId].state = 'unavailable';
+  report('docked');
+  check(q('.status').textContent === 'Uscare mop' && !visible('h2') && !visible('.mini-time'),'Titleless drying');
+  check(q('.battery').getBoundingClientRect().top > q('.status').getBoundingClientRect().bottom,'Separate battery row');
+  check(q('.battery span').textContent === '97%' && getComputedStyle(q('.battery')).getPropertyValue('--charge').trim() === '97%','Battery value');
+  centeredSummary('Titleless station');
+  h.states[timerId].state = '10680';
+  card.hass=h;
+  check(visible('.mini-time') && !q('.battery-row'),'Timer replaces battery gauge');
+  centeredSummary('Drying time');
+}
+h.states[dryingId].state = 'off';
+card.setConfig({entity:'vacuum.a',compact:true,show_title:false,show_dock:false});
+report('idle');
+q('.mini-open').click();
+check(!visible('.view-tabs') && !visible('.dock-view') && visible('.dock'),'Return without station controls');
 check(calls.length === beforeExpand,'Expanding and collapsing send no commands');
 card.setConfig({entity:'vacuum.a'});
+report('cleaning');
+q('.dock').click();
+check(calls.at(-1)[0] === 'vacuum' && calls.at(-1)[1] === 'return_to_base' &&
+  calls.at(-1)[2].entity_id === 'vacuum.a','Return targets the vacuum without a station');
+report('returning');
 report('cleaning');
 h.callService = () => { throw Error('Offline'); };
 q('.stop').click();
