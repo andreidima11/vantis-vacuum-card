@@ -56,7 +56,7 @@ jobs:
           file=vantis-vacuum-card.js
           gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
             -H "Accept: application/vnd.github.raw+json" > "$file"
-          grep -Fxq '/* Vantis Vacuum Card v1.1.1 */' "$file"
-          gh release create v1.1.1 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Vantis Vacuum Card v1.1.1" \
-            --notes "The return animation now uses the white dock from the Station tab in compact and full views. The robot slows down as it backs into the tray and the dock light turns green. No configuration changes are required."
+          grep -Fxq '/* Vantis Vacuum Card v1.1.2 */' "$file"
+          gh release create v1.1.2 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v1.1.2" \
+            --notes "Compact view shows the station during mop washing, drying and dust emptying. Profiles without an enabled station now hide the dock artwork and return button."

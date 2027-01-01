@@ -52,7 +52,7 @@ function checkIdleControls() {
     'Only Play in the center while idle');
   const play = q('.main').getBoundingClientRect(), row = q('.controls').getBoundingClientRect();
   check(Math.abs(play.left + play.width/2 - row.left - row.width/2) < 1,'Centered Play');
-  check(visible('.settings') && visible('.dock'),'Side controls remain available');
+  check(visible('.settings') && visible('.dock') === !!card.config.show_dock,'Profile controls');
 }
 function swipe(dx, dy=0) {
   const panel = q('.front');
@@ -76,7 +76,7 @@ for (const width of [280,360,540]) {
       check(visible('.controls .stop') && !q('.panel .stop'), 'Stop belongs on front');
       checkRound('.main');
       checkRound('.stop');
-      const buttons = [...card.shadowRoot.querySelectorAll('.controls button')];
+      const buttons = [...card.shadowRoot.querySelectorAll('.controls button:not([hidden])')];
       const rect = i => buttons[i].getBoundingClientRect();
       check(buttons.every((_,i) => !i || rect(i).left >= rect(i-1).right),'Control overlap');
       const activeHeight = height();
@@ -145,11 +145,7 @@ for (const status of ['off','idle','docked','stopped','standby','returning','err
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   check(getComputedStyle(q('.grid')).animationName === (motion && status === 'cleaning' ? 'travel' : 'none'),
     'Floor motion during '+status);
-  check(visible('.scene .station') === (status === 'returning'),'Return station visibility '+status);
-  check(q('.pose').hasAttribute('transform') === (status === 'returning'),'Restore robot pose '+status);
-  if (status === 'returning' && motion) {
-    check(getComputedStyle(q('.unit')).animationName === 'approach','Robot still approaches the dock');
-  }
+  check(!visible('.scene .station') && !visible('.dock') && !q('.pose').hasAttribute('transform'),'No station '+status);
 }
 h.states['vacuum.a'].state = 'cleaning';
 for (const invalid of ['unknown','unavailable','','-1','101']) {
@@ -413,6 +409,26 @@ for (const width of [280,360,540]) {
   q('.mini-open').click();
   q('.shrink').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   check(visible('.mini-open'),'Escape collapses');
+}
+const withStation = {...saved,entity:'vacuum.a',show_dock:true,compact:true,language:'ro'};
+for (const [id,art] of [['switch.base_mop_washing','.rinse'],['binary_sensor.base_mop_drying','.steam'],['switch.base_dust_emptying','.airflow']]) {
+  h.states[id].state = 'on';
+  card.setConfig(withStation);
+  report('docked');
+  check(visible('.mini-station') && visible(art) && visible('.parked') && !visible('.scene'),'Compact '+art);
+  if (art === '.steam') check(q('.status').textContent.includes('2 h 58 min'),'Drying timer');
+  const stage = q('.dock-stage');
+  q('.mini-open').click();
+  q('.station-tab').click();
+  check(visible(art) && stage===q('.dock-stage'),'Reuse dock artwork');
+  q('.shrink').click();
+  check(visible(art),'Resume compact task');
+  card.setConfig({...withStation,show_dock:false});
+  check(!visible('.mini-station') && visible('.scene'),'Ignore hidden station');
+  card.setConfig(withStation);
+  h.states[id].state = 'off';
+  card.hass=h;
+  check(!visible('.mini-station') && visible('.scene') && visible('.last-clean'),'Restore robot');
 }
 check(calls.length === beforeExpand,'Expanding and collapsing send no commands');
 card.setConfig({entity:'vacuum.a'});

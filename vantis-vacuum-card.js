@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.1.1 */
+/* Vantis Vacuum Card v1.1.2 */
 (() => {
-  const VERSION = '1.1.1';
+  const VERSION = '1.1.2';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -383,10 +383,10 @@
       color:var(--accent); background:var(--surface); border-color:var(--line); font-weight:600}
     .dock-view {--signal:var(--accent)}
     .dock-view.occupied {--signal:var(--mint)}
-    .dock-view[data-task=drying] {--signal:#ffb660}
-    .dock-view[data-task=washing] {--signal:#5bbfff}
-    .dock-view[data-task=emptying] {--signal:#a99aff}
-    .dock-view.fault {--signal:#f67174}
+    .dock-visual[data-task=drying] {--signal:#ffb660}
+    .dock-visual[data-task=washing] {--signal:#5bbfff}
+    .dock-visual[data-task=emptying] {--signal:#a99aff}
+    .dock-visual.fault {--signal:#f67174}
     .dock-view header {gap:10px}
     .dock-title {font-size:var(--title); letter-spacing:-.02em; font-weight:600}
     .dock-summary {color:var(--sub); font-size:12px; margin-top:3px}
@@ -398,7 +398,7 @@
       margin:4px 0 var(--gap)}
     .has-station {--robot-width:min(var(--robot),calc(var(--rest) * 2.1))}
     .dock-stage svg {display:block; width:calc(var(--robot-width) / ${bayScale}); height:auto; margin:auto}
-    .dock-view:not(.occupied) .parked,.dock-view:not(.occupied) .parked-shadow,.steam,.rinse,.airflow {display:none}
+    .dock-visual:not(.occupied) .parked,.dock-visual:not(.occupied) .parked-shadow,.steam,.rinse,.airflow {display:none}
     .lamp {filter:drop-shadow(0 0 3px currentColor)}
     .beacon {opacity:.45; filter:drop-shadow(0 0 4px currentColor)}
     .occupied .beacon,.fault .lamp {animation:signal 2.8s ease-in-out infinite}
@@ -576,8 +576,11 @@
     ha-card.compact {padding:10px 29px 10px 9px;border-radius:20px}
     .compact #robot-face {display:grid;grid-template-columns:clamp(62px,23cqw,90px) minmax(0,1fr);
       align-content:center;column-gap:clamp(6px,3cqw,14px);min-height:clamp(66px,23cqw,88px)}
-    .compact .scene {grid-area:1/1/3/2;align-self:center;height:clamp(66px,23cqw,88px)}
+    .compact .scene,.compact .mini-station {grid-area:1/1/3/2;align-self:center;height:clamp(66px,23cqw,88px)}
     ha-card.compact .scene svg {width:118%;height:auto;transform:none}
+    .compact .mini-station .dock-stage {height:100%;margin:0}
+    .compact .mini-station svg {width:100%;height:100%}
+    ha-card:not(.has-station):not(.rest) .controls {grid-template-columns:repeat(3,minmax(0,1fr))}
     .compact .grid {background-size:16px 16px}
     .compact .view-tabs,.compact .stats,.compact .controls,.compact .map-toggle,.compact + nav {display:none}
     .compact header,.compact .progress,.compact .last-clean {grid-column:2;min-width:0}
@@ -597,7 +600,7 @@
     .shrink {top:var(--pad);right:var(--pad);width:36px;padding:0}
     .expanded .view-tabs,.expanded #robot-face>header {margin-right:40px;min-height:38px}
     .expanded.has-station #robot-face>header {margin-right:0}
-    @container (max-width:240px) {.compact #robot-face {display:block}.compact .scene {display:none}}
+    @container (max-width:240px) {.compact #robot-face {display:block}.compact .scene,.compact .mini-station {display:none}}
     @container (max-width:320px) {ha-card {padding:12px} .stats small {font-size:10px} .stats strong {font-size:16px}}
   `;
 
@@ -793,6 +796,25 @@
       const activity = {drying:'Mop drying',washing:'Mop washing',emptying:'Dust emptying'}[task];
       const summary = [t(presence),fault ? t('Dock needs attention') : activity && t(activity)].filter(Boolean).join(' · ');
       if (q('.dock-summary').textContent !== summary) q('.dock-summary').textContent = summary;
+
+      // Move the existing SVG only on transitions. This keeps IDs unique and
+      // avoids restarting the animation on unrelated Home Assistant updates.
+      const slot = q('.mini-station'), stage = q('.dock-stage');
+      const show = this.mini && !!task;
+      slot.hidden = !show;
+      if (show) {
+        if (stage.parentNode !== slot) slot.append(stage);
+        slot.dataset.task = task;
+        slot.classList.toggle('occupied',occupied);
+        slot.classList.toggle('fault',fault);
+        q('.scene').hidden = true;
+        q('.progress').hidden = q('.last-clean').hidden = true;
+        const caption = this.label('dock_'+task);
+        q('.status').textContent = task === 'drying' && !q('.remaining').hidden
+          ? caption+' · '+q('.remaining').textContent : caption;
+      } else if (stage.parentNode !== view) {
+        view.insertBefore(stage,q('.dock-tabs'));
+      }
     }
 
     bindNavigation() {
@@ -861,6 +883,7 @@
               <span class="battery"><ha-icon icon="mdi:battery"></ha-icon><span></span></span>
             </header>
             <div class="scene">${artwork}</div>
+            <div class="mini-station dock-visual" hidden></div>
             <div class="map-view" hidden>
               <img hidden draggable="false"><small class="map-status"></small>
               <button class="fit-toggle"><ha-icon></ha-icon></button>
@@ -884,7 +907,7 @@
               <button class="dock"><ha-icon icon="mdi:home-import-outline"></ha-icon></button>
             </div>
             </div>
-            <section class="dock-view" id="dock-face" hidden>
+            <section class="dock-view dock-visual" id="dock-face" hidden>
               <header>
                 <div><div class="dock-title"></div><div class="dock-summary" role="status"></div></div>
                 <span class="remaining"></span>
@@ -1274,9 +1297,10 @@
       const prefix = String(c.status_label ?? '').trim();
       q('.status').textContent = prefix ? prefix+' · '+text : text;
       const scene = q('.scene');
-      if (scene.className !== 'scene '+state) {
-        scene.className = 'scene '+state;
-        const returning = state === 'returning';
+      const visualState = !c.show_dock && state === 'returning' ? 'idle' : state;
+      if (scene.className !== 'scene '+visualState) {
+        scene.className = 'scene '+visualState;
+        const returning = visualState === 'returning';
         scene.querySelector('svg').setAttribute('viewBox',returning ? '0 0 360 366' : '0 0 360 224');
         // Finish at exactly the same position as the parked robot in the Station tab.
         if (returning) scene.querySelector('.pose').setAttribute('transform',parkedPose);
@@ -1323,6 +1347,7 @@
       main.disabled = !ok || !(f & (cleaning ? 4 : 8192));
       q('.stop').hidden = resting;
       q('.stop').disabled = resting || !ok || !(f & 8);
+      q('.dock').hidden = !c.show_dock;
       q('.dock').disabled = !ok || !(f & 16);
       q('.stop').title = this.tr('Stop');
       q('h3').textContent = this.tr('Settings');
