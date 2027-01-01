@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-[![Release](https://img.shields.io/badge/release-v1.0.1-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
+[![Release](https://img.shields.io/badge/release-v1.1.0-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
 
 A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
@@ -37,11 +37,17 @@ entity: vacuum.downstairs
 
 The card looks for matching sensors on the vacuum's device. If a sensor is missing or several match, select it in **Entities**. Manual choices take priority.
 
+### Compact view
+
+Enable **Appearance → Compact view** or add `compact: true` to a vacuum profile. The small view shows the animated robot, status and battery. It shows cleaning progress when available and the last clean time at rest.
+
+Tap anywhere to open the full card at your chosen size. You can then use the controls, open the station or swipe between vacuums. Tap the up arrow or press Escape to collapse the card. Opening it sends no command to the vacuum. Leave the dashboard row height on automatic.
+
 ### Visual editor
 
 Select **Vacuum 1** at the top and choose a vacuum entity. Each profile has four tabs.
 
-- **Appearance** controls the title, title visibility, language, size and theme.
+- **Appearance** controls the title, title visibility, compact view, language, size and theme.
 - **Entities** connects the map, sensors and device controls.
 - **Station** adds a dock to the selected vacuum.
 - **Labels** lets you rename individual fields. Clear a field to restore its default. Each label appears wherever its value is shown. For example, the area label appears during a clean and the last clean label appears at rest.
@@ -84,7 +90,7 @@ In YAML, use `area_label`, `duration_label`, `fan_speed_label`, `progress_label`
 
 Choose **+ Add** to open a new profile tab. It starts with the current profile's appearance and language. The title, labels and entity fields start empty. Choose a vacuum to include the profile in the saved card. Removing a profile leaves the device in Home Assistant.
 
-The original `entity` stays first. Add other robots under `vacuums`. Each entry accepts the same settings. When omitted in YAML, size, theme, title visibility and language inherit the top-level values. A single vacuum needs no list.
+The original `entity` stays first. Add other robots under `vacuums`. Each entry accepts the same settings. When omitted in YAML, size, theme, title visibility, compact view and language inherit the top-level values. A single vacuum needs no list.
 
 ```yaml
 type: custom:vantis-vacuum-card
@@ -175,6 +181,10 @@ The settings header and the editor show the version of the JavaScript currently 
 - `noctis`: follows active theme variables with dark Noctis-style fallbacks.
 
 ## Changelog
+
+### 1.1.0
+
+- Add an optional compact view for each vacuum. Tap to expand and use the controls.
 
 ### 1.0.1
 

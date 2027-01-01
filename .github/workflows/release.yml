@@ -56,7 +56,7 @@ jobs:
           file=vantis-vacuum-card.js
           gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
             -H "Accept: application/vnd.github.raw+json" > "$file"
-          grep -Fxq '/* Vantis Vacuum Card v1.0.1 */' "$file"
-          gh release create v1.0.1 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Vantis Vacuum Card v1.0.1" \
-            --notes "During mop washing, water ripples in the tray and bubbles rise beside the robot. The ring no longer crosses the vacuum. No configuration changes are needed."
+          grep -Fxq '/* Vantis Vacuum Card v1.1.0 */' "$file"
+          gh release create v1.1.0 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v1.1.0" \
+            --notes "Enable Compact view under Appearance to show the robot, status, battery and cleaning progress in a small card. Tap to expand. Existing layouts stay unchanged by default."

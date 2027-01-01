@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.0.1 */
+/* Vantis Vacuum Card v1.1.0 */
 (() => {
-  const VERSION = '1.0.1';
+  const VERSION = '1.1.0';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -105,6 +105,7 @@
     vacuum:'Aspirare', mop:'Mop', 'Map unavailable':'Hartă indisponibilă',
     'Map image could not be loaded':'Harta nu a putut fi încărcată', Close:'Închide',
     'Fit map':'Arată harta completă', 'Zoom in':'Mărește', 'Command failed':'Comanda a eșuat',
+    'Compact view':'Mod compact', 'Expand card':'Extinde cardul', 'Collapse card':'Restrânge cardul',
     Vacuum:'Aspirator', Battery:'Baterie', 'Show title':'Afișează titlul', Title:'Titlu',
     'Card size':'Dimensiune card', Theme:'Temă', Small:'Mic', Medium:'Mediu', Large:'Mare',
     Entities:'Entități', 'Select a vacuum entity':'Selectează un aspirator'
@@ -158,7 +159,7 @@
       theme:themes.includes(profile.theme) ? profile.theme : 'vantis',
       size:sizes.includes(profile.size) ? profile.size : 'medium',
       language:['en','ro'].includes(profile.language) ? profile.language : 'auto',
-      show_title:profile.show_title !== false
+      show_title:profile.show_title !== false, compact:profile.compact === true
     };
   }
   function vacuumName(h, profile) {
@@ -552,6 +553,31 @@
     .error-text {font-size:12px; color:var(--ink); position:absolute; bottom:5px; inset-inline:8px;
       z-index:3; padding:9px; border:1px solid #e86b79; border-radius:10px; background:var(--base); margin:0}
     .error-text:empty {display:none}
+    ha-card.compact {padding:10px 29px 10px 9px;border-radius:20px}
+    .compact #robot-face {display:grid;grid-template-columns:clamp(62px,23cqw,90px) minmax(0,1fr);
+      align-content:center;column-gap:clamp(6px,3cqw,14px);min-height:clamp(66px,23cqw,88px)}
+    .compact .scene {grid-area:1/1/3/2;align-self:center;height:clamp(66px,23cqw,88px)}
+    ha-card.compact .scene svg {width:118%;height:auto;transform:none}
+    .compact .grid {background-size:16px 16px}
+    .compact .view-tabs,.compact .stats,.compact .controls,.compact .map-toggle,.compact + nav {display:none}
+    .compact header,.compact .progress,.compact .last-clean {grid-column:2;min-width:0}
+    .compact header {align-self:end}
+    .compact h2 {font-size:15px;margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .compact .battery {font-size:12px;gap:2px}
+    .compact .battery ha-icon {--mdc-icon-size:16px}
+    .compact .status {font-size:12px;gap:5px}
+    .compact .progress {margin:5px 0 0;align-self:start;display:flex;flex-direction:row-reverse;align-items:center;gap:8px}
+    .compact .progress-heading {margin:0;font-size:12px}
+    .compact .progress-heading span {display:none}
+    .compact .track {flex:1}
+    ha-card.compact .last-clean {justify-content:start;margin:5px 0 0;font-size:11px;align-self:start}
+    .mini-open,.shrink {position:absolute;z-index:2;background:transparent;border:none;color:var(--sub)}
+    .mini-open {inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:end;padding:0 5px}
+    .mini-open:focus-visible {outline-offset:-4px}
+    .shrink {top:var(--pad);right:var(--pad);width:36px;padding:0}
+    .expanded .view-tabs,.expanded #robot-face>header {margin-right:40px;min-height:38px}
+    .expanded.has-station #robot-face>header {margin-right:0}
+    @container (max-width:240px) {.compact #robot-face {display:block}.compact .scene {display:none}}
     @container (max-width:320px) {ha-card {padding:12px} .stats small {font-size:10px} .stats strong {font-size:16px}}
   `;
 
@@ -560,7 +586,18 @@
     static getStubConfig(h) {
       return {entity:Object.keys(h?.states || {}).find(id => id.startsWith('vacuum.')) || 'vacuum.robot'};
     }
+    get mini() { return this.config?.compact === true && !this.expanded; }
+    toggleView(open) {
+      this.expanded = open;
+      if (!open) {
+        this._showMap = false;
+        if (this.config.show_dock) this.q('.robot-tab').click();
+      }
+      this.refresh();
+      this.q(open ? '.shrink' : '.mini-open').focus({preventScroll:true});
+    }
     getCardSize() {
+      if (this.mini && !this.isConnected) return 2;
       const height = this.shadowRoot?.querySelector('.deck')?.offsetHeight;
       return height ? Math.ceil(height / 50) : ({small:6, medium:7, large:9}[this.dataset.size] || 7);
     }
@@ -572,6 +609,7 @@
         throw Error(this.tr('Select a vacuum entity'));
       if (new Set(list.map(p => p.entity)).size !== list.length) throw Error(this.tr('Already added'));
       const current = list.findIndex(p => p.entity === this.config?.entity);
+      this.expanded = false;
       this.profiles = list.map(p => ({...appearance(c), ...p}));
       this.activate(Math.max(current,0));
     }
@@ -580,6 +618,7 @@
       clearTimeout(this._errorTimer);
       this._index = index;
       this.config = this.profiles[index];
+      if (!this.config.compact) this.expanded = false;
       const {theme,size} = appearance(this.config);
       this.dataset.theme = theme;
       this.dataset.size = size;
@@ -789,7 +828,9 @@
       this.shadowRoot.innerHTML = `<style>${css}</style>
         <div class="deck">
         <ha-card>
+          <button class="mini-open" hidden><ha-icon icon="mdi:chevron-down"></ha-icon></button>
           <div class="front">
+            <button class="shrink" hidden><ha-icon icon="mdi:chevron-up"></ha-icon></button>
             <div class="view-tabs" role="group" hidden>
               <button class="robot-tab" aria-controls="robot-face"><ha-icon icon="mdi:robot-vacuum"></ha-icon><span></span></button>
               <button class="station-tab" aria-controls="dock-face"><ha-icon icon="mdi:home-import-outline"></ha-icon><span></span></button>
@@ -863,6 +904,8 @@
         </div>`;
       this.buildDock();
       this.bindNavigation();
+      this.q('.mini-open').onclick = () => this.toggleView(true);
+      this.q('.shrink').onclick = () => this.toggleView(false);
       this._deviceTab = false;
       this.q('.clean-tab').onclick = () => this.section(false);
       this.q('.device-tab').onclick = () => this.section(true);
@@ -899,6 +942,7 @@
         if (e.key !== 'Escape') return;
         if (this._trigger) this.closeMenu(true);
         else if (!this.q('.panel').hidden) this.settings(false);
+        else if (this.expanded) this.toggleView(false);
         else return;
         e.stopPropagation();
         e.preventDefault();
@@ -1259,6 +1303,14 @@
       this.updateDevice();
       this.updateSections();
       this.updateDock(state);
+      const mini = this.mini;
+      q('ha-card').classList.toggle('compact',mini);
+      q('ha-card').classList.toggle('expanded',this.expanded);
+      q('.shrink').hidden = !this.expanded;
+      q('.shrink').setAttribute('aria-label',this.tr('Collapse card'));
+      q('.mini-open').hidden = !mini;
+      if (mini) q('.mini-open').setAttribute('aria-label',[vacuumName(h,c),q('.status').textContent,
+        q('.battery span').textContent,progress == null ? '' : progress+'%',this.tr('Expand card')].filter(Boolean).join(' · '));
       this.updatePending();
     }
   }
@@ -1458,6 +1510,12 @@
         toggle.addEventListener('change',() => this.emit('show_title',toggle.checked));
         label.append(toggle);
         panel.append(label);
+        const compact = el('label','switch',t('Compact view'));
+        const switcher = el('ha-switch','compact-toggle');
+        switcher.checked = editing.compact === true;
+        switcher.addEventListener('change',() => this.emit('compact',switcher.checked));
+        compact.append(switcher);
+        panel.append(compact);
         for (const [key,caption,items] of [['language','Language',['auto','ro','en']],['size','Card size',sizes],['theme','Theme',themes]]) {
           const group = el('div','choices '+key);
           group.setAttribute('role','group');

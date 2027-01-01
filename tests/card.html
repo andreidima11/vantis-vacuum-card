@@ -384,6 +384,27 @@ card.setConfig({entity:'vacuum.a',language:'ro'});
 check(q('.stop').title === 'Oprire','Romanian override');
 card.setConfig({entity:'vacuum.a'});
 check(q('.stop').title === 'Stop','Fallback to English');
+const beforeExpand = calls.length;
+for (const width of [280,360,540]) {
+  card.style.width = width+'px';
+  card.setConfig({...config,compact:true,language:'ro',show_dock:true,progress_entity:'sensor.b'});
+  report('cleaning');
+  check(visible('.mini-open') && visible('.scene') && !visible('.controls') && !visible('.vacuum-nav'),'Compact layout');
+  check(visible('.progress') && q('.progress-heading strong').textContent === '82%','Compact progress');
+  check(q('ha-card').offsetHeight < 130 && q('ha-card').scrollWidth <= width,'Compact dimensions');
+  q('.mini-open').click();
+  check(visible('.controls') && visible('.vacuum-nav') && visible('.shrink'),'Full controls');
+  q('.station-tab').click();
+  q('.shrink').click();
+  report('docked');
+  check(visible('.last-clean') && !visible('.progress') && visible('.scene'),'Fold station back to idle summary');
+  q('.mini-open').click();
+  q('.shrink').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(visible('.mini-open'),'Escape collapses');
+}
+check(calls.length === beforeExpand,'Expanding and collapsing send no commands');
+card.setConfig({entity:'vacuum.a'});
+report('cleaning');
 h.callService = () => { throw Error('Offline'); };
 q('.stop').click();
 check(!q('.stop').disabled && q('.error-text').textContent === 'Offline','Recover after service error');
