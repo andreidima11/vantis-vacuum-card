@@ -70,7 +70,7 @@ for (const width of [280,360,540]) {
     for (const theme of ['vantis','classic','noctis']) {
       card.setConfig({...config,size,theme});
       check(q('.progress-heading strong').textContent === '48%', 'Automatic progress sensor');
-      check(visible('.stats') && visible('.progress') && !visible('.last-clean'), 'Active view');
+      check(visible('.stats') && visible('.track') && !visible('.last-clean'), 'Active view');
       check(q('.deck').scrollWidth <= width, 'Horizontal overflow');
       check(getComputedStyle(q('.floor')).maskImage.includes('radial-gradient'),'Fade outside perspective grid');
       check(visible('.controls .stop') && !q('.panel .stop'), 'Stop belongs on front');
@@ -85,7 +85,7 @@ for (const width of [280,360,540]) {
       check(q('h2').textContent === 'Parter', 'Ignore short and vertical gestures');
       swipe(-82);
       check(q('h2').textContent === 'Etaj', 'Swipe left');
-      check(!visible('.stats') && !visible('.progress') && visible('.last-clean'), 'Idle view');
+      check(!visible('.stats') && !visible('.track') && visible('.last-clean'), 'Idle view');
       checkIdleControls();
       check(q('.vacuum-nav').children[1].getAttribute('aria-pressed') === 'true','Selected tab');
       check(q('.last-clean').getBoundingClientRect().top - q('.map-toggle').getBoundingClientRect().bottom >= 16,
@@ -109,7 +109,7 @@ for (const width of [280,360,540]) {
       q('.close').click();
       q('.vacuum-nav').children[2].click();
       check(q('.main').getAttribute('aria-busy') === 'false','Pending action isolated by robot');
-      check(q('.progress-heading strong').textContent === '0%' && visible('.progress'), 'Zero is valid');
+      check(q('.progress-heading strong').textContent === '0%' && visible('.track'), 'Zero is valid');
       check(!visible('.last-clean') && visible('.stats'), 'Paused view');
       swipe(120);
       check(q('h2').textContent === 'Etaj','Swipe right');
@@ -151,7 +151,7 @@ h.states['vacuum.a'].state = 'cleaning';
 for (const invalid of ['unknown','unavailable','','-1','101']) {
   h.states['sensor.a_cleaning_progress'].state = invalid;
   card.hass = h;
-  check(!visible('.progress'), 'Invalid reading '+invalid);
+  check(!visible('.track'), 'Invalid reading '+invalid);
 }
 h.states['sensor.a_cleaning_progress'].state = '42';
 h.states['switch.lock'] = state('off');
@@ -394,10 +394,19 @@ function centeredSummary(label) {
   const battery = box('.battery');
   check(Math.abs(battery.top-face.top)<1 && Math.abs(battery.right-face.right)<1,label+' battery top right');
   check(battery.left >= header.right,label+' battery clear of status');
-  const extra = ['.mini-time','.progress','.last-clean'].find(visible);
-  const bottom = extra ? box(extra).bottom : header.bottom;
-  const delta = (header.top + bottom - face.top - face.bottom)/2;
-  check(Math.abs(delta) < 1.5,label+' text offset '+delta);
+  if (visible('.track')) {
+    const value = box('.progress-heading strong'), line = box('.track');
+    check(value.top >= battery.bottom-0.1 && value.left >= header.right-0.1,label+' separate percentage');
+    check(line.top >= Math.max(value.bottom,header.bottom)+3,label+' bar below text');
+    check(Math.abs(line.right-battery.right)<1 && Math.abs(line.left-header.left)<1,label+' full width bar');
+    check(Math.abs(header.top-face.top-(line.top-header.bottom-parseFloat(getComputedStyle(q('.track')).marginTop)))<2,
+      label+' centered status');
+  } else {
+    const extra = ['.mini-time','.last-clean'].find(visible);
+    const bottom = extra ? box(extra).bottom : header.bottom;
+    const delta = (header.top + bottom - face.top - face.bottom)/2;
+    check(Math.abs(delta) < 1.5,label+' text offset '+delta);
+  }
   check(q('ha-card').scrollWidth <= q('ha-card').clientWidth+1,label+' overflow');
 }
 
@@ -406,9 +415,23 @@ for (const width of [280,360,540]) {
   card.setConfig({...config,compact:true,language:'ro',show_dock:true,progress_entity:'sensor.b'});
   report('cleaning');
   check(visible('.mini-open') && visible('.scene') && !visible('.controls') && !visible('.vacuum-nav'),'Compact layout');
-  check(visible('.progress') && q('.progress-heading strong').textContent === '82%','Compact progress');
+  check(visible('.track') && q('.progress-heading strong').textContent === '82%','Compact progress');
   check(q('ha-card').offsetHeight < 130 && q('ha-card').scrollWidth <= width,'Compact dimensions');
   centeredSummary('Progress');
+  const animated = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sweep = () => getComputedStyle(q('.fill'),'::after').animationName;
+  check(sweep() === (animated ? 'sweep' : 'none'),'Cleaning shimmer respects motion preference');
+  check(visible('.elapsed') === (width >= 360),'Elapsed time at '+width);
+  check(visible('.tip') && q('.track').getAttribute('aria-valuenow') === '82','Progress marker and value');
+  h.states['sensor.b'].state='0';
+  report('paused');
+  check(!visible('.tip') && sweep() === 'none','Paused at zero');
+  check(getComputedStyle(q('.fill')).backgroundImage.includes('240, 150, 86'),'Amber pause');
+  h.states['sensor.b'].state='100';
+  report('cleaning');
+  centeredSummary('Complete');
+  check(q('.track').style.getPropertyValue('--percent') === '100%' && visible('.tip'),'Full bar');
+  h.states['sensor.b'].state='82';
   report('returning');
   for (const compact of [true,false]) {
     if (!compact) q('.mini-open').click();
@@ -420,11 +443,12 @@ for (const width of [280,360,540]) {
     const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     check(getComputedStyle(q('.scene .lamp')).animationName === (motion ? 'guide' : 'none'),'Station light motion');
   }
+  check(visible('.track') && visible('.tip') && visible('#progress-label'),'Expanded progress');
   check(visible('.controls') && visible('.vacuum-nav') && visible('.shrink'),'Full controls');
   q('.station-tab').click();
   q('.shrink').click();
   report('docked');
-  check(visible('.last-clean') && !visible('.progress') && visible('.scene'),'Fold station back to idle summary');
+  check(visible('.last-clean') && !visible('.track') && visible('.scene'),'Fold station back to idle summary');
   centeredSummary('Last clean');
   q('.mini-open').click();
   q('.shrink').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
@@ -437,7 +461,7 @@ for (const [id,art] of [['switch.base_mop_washing','.rinse'],['binary_sensor.bas
   report('docked');
   check(visible('.mini-station') && visible(art) && visible('.parked') && !visible('.scene'),'Compact '+art);
   if (art === '.steam') check(visible('.mini-time') && q('.mini-time span').textContent === '2 h 58 min','Drying timer');
-  else check(!visible('.mini-time') && !visible('.last-clean') && !visible('.progress'),'No extra details for '+art);
+  else check(!visible('.mini-time') && !visible('.last-clean') && !visible('.track'),'No extra details for '+art);
   centeredSummary(art);
   const stage = q('.dock-stage');
   q('.mini-open').click();
@@ -481,7 +505,7 @@ for (const width of [280,360,540]) {
   for (const id of ['switch.base_mop_washing','switch.base_dust_emptying']) {
     h.states[id].state = 'on';
     card.hass=h;
-    check(!visible('.mini-time') && q('.remaining').hidden && !visible('.last-clean') && !visible('.progress'),'Only activity '+id);
+    check(!visible('.mini-time') && q('.remaining').hidden && !visible('.last-clean') && !visible('.track'),'Only activity '+id);
     centeredSummary(id);
     h.states[id].state = 'off';
   }

@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.1.4 */
+/* Vantis Vacuum Card v1.1.5 */
 (() => {
-  const VERSION = '1.1.4';
+  const VERSION = '1.1.5';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -378,7 +378,7 @@
     header>div,.row>* {min-width:0}
     h2,h3 {font-size:var(--title); letter-spacing:-.025em; font-weight:600; line-height:1.25; margin:0}
     h2 {margin-bottom:4px}
-    .status {color:var(--accent); justify-content:start; font-size:13px}
+    .status {color:var(--signal);justify-content:start;font-size:13px;font-weight:560}
     .status:before {content:''; width:6px; height:6px; border-radius:50%; background:currentColor; flex:none}
     .battery {color:var(--mint); gap:4px; font-size:13px; font-weight:600; max-width:48%}
     ha-icon {--mdc-icon-size:20px; flex:none; display:inline-flex; align-items:center; justify-content:center}
@@ -513,14 +513,36 @@
     .stats,.controls {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; text-align:center}
     .stats {margin:var(--gap) 0; grid-template-rows:auto auto; row-gap:3px}
     .stats small {align-self:end; font-size:11px; letter-spacing:.04em; color:var(--sub); text-transform:uppercase}
-    .stats strong {font-weight:550; letter-spacing:-.025em; font-size:var(--num)}
-    .progress {margin:0 6px var(--gap)}
-    .progress-heading {display:flex; align-items:baseline; justify-content:space-between;
-      gap:10px; margin-bottom:6px; font-size:12px; color:var(--sub)}
-    .progress-heading strong {font-weight:600; color:var(--ink)}
-    .track {height:5px; background:var(--surface); border-radius:8px; overflow:hidden}
-    .fill {height:100%; background:linear-gradient(90deg,var(--accent),var(--mint)); border-radius:inherit}
-    @media(prefers-reduced-motion:no-preference) {.fill {transition:width .4s ease}}
+    .stats strong {align-self:center;font-weight:560;letter-spacing:-.025em;font-size:min(var(--num),4.6cqw)}
+    #robot-face {
+      --bar:linear-gradient(90deg,#489cff,#66d5ed 60%,#84e5bb);
+      --tip:#caffea;--light:#61f5c69e;--unit:var(--mint);--signal:var(--accent)
+    }
+    #robot-face[data-phase=paused] {
+      --bar:linear-gradient(90deg,#f09656,#ffce85);--tip:#ffdfb4;--light:#f6a64f99;
+      --unit:#ffce85;--signal:#ffce85
+    }
+    :host([data-theme=classic]) #robot-face {
+      --bar:linear-gradient(90deg,var(--accent),var(--mint));--unit:var(--mint);
+      --tip:var(--mint);--light:var(--glow);--signal:var(--accent)
+    }
+    .progress {margin:0 6px calc(var(--gap) + 4px)}
+    .progress-heading {display:flex;align-items:center;justify-content:space-between;
+      gap:10px;margin-bottom:8px;font-size:13px;font-weight:560;color:var(--sub)}
+    .progress-heading strong {font-size:clamp(19px,5.5cqw,24px);font-weight:620;letter-spacing:-.045em;
+      color:var(--ink);line-height:1.1;white-space:nowrap}
+    .progress-heading small {font-size:.57em;letter-spacing:-.01em;color:var(--unit);margin-left:2px}
+    .track {height:6px;border-radius:8px;background:var(--line);position:relative}
+    .fill {width:var(--percent);height:100%;border-radius:inherit;background:var(--bar);position:relative;overflow:hidden}
+    .tip {position:absolute;top:50%;left:var(--percent);transform:translate(-50%,-50%);border-radius:50%;
+      width:8px;height:8px;background:var(--tip);box-shadow:0 0 8px var(--light)}
+    @media(prefers-reduced-motion:no-preference) {
+      .fill {transition:width .4s ease}
+      .tip {transition:left .4s ease}
+      [data-phase=cleaning] .fill:after {content:'';position:absolute;inset:0;
+        background:linear-gradient(100deg,transparent 25%,#ffffff66,transparent 75%);animation:sweep 3.2s ease infinite}
+    }
+    @keyframes sweep {0% {transform:translateX(-100%)} 75%,100% {transform:translateX(100%)}}
     .multiple .front {touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none}
     .vacuum-nav {display:flex; justify-content:center; flex-wrap:wrap; gap:5px;
       padding:5px; border-radius:16px; background:var(--base); border:1px solid var(--line); margin-top:7px}
@@ -594,20 +616,41 @@
     .compact .view-tabs,.compact .stats,.compact .controls,.compact .map-toggle,.compact + nav {display:none}
     .compact #robot-face>header {display:contents}
     .compact #robot-face>header>div {grid-area:2/2;min-width:0}
-    .compact .progress,.compact .last-clean,.compact .mini-time {grid-area:3/2/4/-1;min-width:0}
-    .compact h2 {font-size:15px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .compact .last-clean,.compact .mini-time {grid-area:3/2/4/-1;min-width:0}
+    .compact .front:before {content:'';position:absolute;inset:0;pointer-events:none;
+      background:radial-gradient(ellipse 42% 140% at 11% 60%,var(--glow),transparent 82%)}
+    .compact h2 {font-size:clamp(14px,4.25cqw,17px);font-weight:620;letter-spacing:-.025em;line-height:1.28;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .compact .battery {grid-area:1/3/3/4;align-self:start;justify-self:end;min-width:0;max-width:100%;
       font-size:12px;gap:3px;padding-top:2px}
     .compact .battery span {min-width:0}
     .compact .battery ha-icon,.mini-time ha-icon {--mdc-icon-size:16px}
-    .compact .status {font-size:13px;gap:7px;line-height:1.3}
-    .compact .status:before {background:var(--accent)}
-    .compact h2[hidden]+.status {font-size:clamp(14px,4.2cqw,16px);font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+    .compact .status {font-size:clamp(12px,3.45cqw,14px);gap:6px;line-height:1.4;font-weight:560;color:var(--signal)}
+    .compact .status:before {background:var(--signal)}
+    .compact h2[hidden]+.metrics .status {font-size:clamp(14px,4.25cqw,17px);font-weight:620;letter-spacing:-.025em;color:var(--ink)}
+    .elapsed {display:none}
+    @container (min-width:360px) {
+      .compact .with-progress .metrics {display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px}
+      .compact .with-progress .elapsed {display:flex;align-items:center;gap:5px;font-size:clamp(12px,3.45cqw,14px);
+        line-height:1.4;color:var(--sub);white-space:nowrap}
+      .elapsed ha-icon {--mdc-icon-size:14px}
+    }
     .mini-time {display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub);margin-top:5px}
-    .compact .progress {margin:6px 0 0;display:flex;flex-direction:row-reverse;align-items:center;gap:8px}
-    .compact .progress-heading {margin:0;font-size:12px}
-    .compact .progress-heading span {display:none}
-    .compact .track {flex:1}
+    /* The battery and percentage share the right column; the bar spans both text columns. */
+    .compact #robot-face.with-progress {grid-template-rows:auto 1fr auto}
+    .compact #robot-face.with-progress>header>div {grid-area:1/2/3/3;align-self:center}
+    .compact .with-progress .battery {grid-row:1;padding-top:0}
+    .compact .progress {display:contents}
+    .compact .progress-heading {grid-area:2/3;justify-self:end;align-self:center;margin:0}
+    .compact .progress-heading>span {display:none}
+    .compact .progress-heading strong {font-size:clamp(25px,8cqw,34px)}
+    .compact .track {grid-area:3/2/4/-1;margin:7px 0 2px}
+    @container (max-width:325px) {
+      .compact #robot-face {column-gap:6px}
+      .compact h2 {font-size:13px}
+      .compact .progress-heading strong {font-size:23px}
+      .compact .track {height:5px;margin-top:5px}
+    }
+    @container (max-width:280px) {.compact .progress-heading strong {font-size:19px}}
     ha-card.compact #robot-face .last-clean {justify-content:start;flex-wrap:nowrap;margin:5px 0 0;font-size:11.5px}
     .mini-open,.shrink {position:absolute;z-index:2;background:transparent;border:none;color:var(--sub)}
     .mini-open {inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:end;padding:0 5px}
@@ -902,7 +945,10 @@
             </div>
             <div id="robot-face">
             <header>
-              <div><h2></h2><span class="status"></span></div>
+              <div><h2></h2><div class="metrics">
+                <span class="status"></span>
+                <span class="elapsed" hidden><ha-icon icon="mdi:clock-outline"></ha-icon><span></span></span>
+              </div></div>
               <span class="battery"><ha-icon icon="mdi:battery"></ha-icon><span></span></span>
             </header>
             <div class="scene">${artwork}</div>
@@ -917,9 +963,9 @@
               <strong class="area"></strong><strong class="duration"></strong><strong class="speed"></strong>
             </div>
             <div class="progress" hidden>
-              <div class="progress-heading"><span id="progress-label"></span><strong></strong></div>
+              <div class="progress-heading"><span id="progress-label"></span><strong><span></span><small>%</small></strong></div>
               <div class="track" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100">
-                <div class="fill"></div>
+                <div class="fill"></div><i class="tip" aria-hidden="true"></i>
               </div>
             </div>
             <div class="mini-time" hidden><ha-icon icon="mdi:timer-outline"></ha-icon><span></span></div>
@@ -1353,9 +1399,10 @@
       q('.progress').hidden = progress == null;
       if (progress != null) {
         q('.progress-heading span').textContent = this.label('progress');
-        q('.progress-heading strong').textContent = progress+'%';
+        q('.progress-heading strong span').textContent = String(progress);
         q('.track').setAttribute('aria-valuenow',String(progress));
-        q('.fill').style.width = progress+'%';
+        q('.track').style.setProperty('--percent',progress+'%');
+        q('.tip').hidden = progress === 0;
       }
       const raw = h.states[this.ids.last_clean_entity]?.state || a.last_clean_end || a.last_clean;
       const date = new Date(raw || '');
@@ -1381,6 +1428,12 @@
       q('.mini-time').hidden = true;
       this.updateDock(state);
       const mini = this.mini;
+      const face = q('#robot-face');
+      face.dataset.phase = state;
+      face.classList.toggle('with-progress',!q('.progress').hidden);
+      const elapsed = q('.duration').textContent;
+      q('.elapsed').hidden = !(cleaning || state === 'paused') || !elapsed || elapsed === '—';
+      q('.elapsed span').textContent = elapsed;
       q('ha-card').classList.toggle('compact',mini);
       q('ha-card').classList.toggle('expanded',this.expanded);
       q('.shrink').hidden = !this.expanded;

@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-[![Release](https://img.shields.io/badge/release-v1.1.4-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
+[![Release](https://img.shields.io/badge/release-v1.1.5-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
 
 A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
@@ -168,6 +168,8 @@ Choose **Entities → Status** for each vacuum to display a more detailed state 
 
 Set **Progress** (`progress_entity`) to a percentage from 0 to 100. You can use a `sensor`, `number` or `input_number`. A unique matching percentage sensor on the same device is picked up automatically. Use `progress_label` to rename the bar. Missing, invalid and out-of-range readings hide it.
 
+The progress bar glows at the current percentage. A highlight moves across the fill during cleaning, unless your device requests reduced motion. Pausing stops the highlight and turns the bar amber in Vantis and Noctis. Classic uses the dashboard colors. In compact view, the percentage sits below the battery. On cards at least 360 px wide, elapsed cleaning time appears beside the status when available.
+
 At rest the card hides area, duration, fan speed and progress. It shows the last clean time if available. In every other state the last clean time is hidden.
 
 ## Layout
@@ -185,6 +187,10 @@ The settings header and the editor show the version of the JavaScript currently 
 - `noctis`: follows active theme variables with dark Noctis-style fallbacks.
 
 ## Changelog
+
+### 1.1.5
+
+- Match the progress bar and typography to Vantis Dishwasher Card in both views. The compact layout keeps the battery at the upper right and uses the full width below the text for progress.
 
 ### 1.1.4
 
