@@ -1,6 +1,6 @@
 # Vantis Vacuum Card
 
-[![Release](https://img.shields.io/badge/release-v1.1.5-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![HACS](https://img.shields.io/badge/HACS-default-41bdf5)](#installation)
+[![Release](https://img.shields.io/badge/release-v1.1.6-73b2ff)](https://github.com/andreidima11/vantis-vacuum-card/releases/latest) [![Marketplace](https://img.shields.io/badge/Marketplace-default-41bdf5)](#installation)
 
 A Home Assistant dashboard card for robot vacuums and their cleaning stations. Start a clean, check the map, or see how long the mop has left to dry. Swipe between vacuums to control another floor.
 
@@ -10,17 +10,17 @@ A Home Assistant dashboard card for robot vacuums and their cleaning stations. S
 
 ## Installation
 
-### HACS
+### Marketplace
 
-1. Open HACS in Home Assistant and search for **Vantis Vacuum Card**.
+1. Open Marketplace in Home Assistant and search for **Vantis Vacuum Card**.
 2. Select the card, click **Download**, then reload your dashboard.
 3. Edit your dashboard, add **Vantis Vacuum Card** and choose a vacuum.
 
 ### If the card doesn't appear in search
 
-1. Open the HACS menu and choose **Custom repositories**.
+1. Open the Marketplace menu and choose **Custom repositories**.
 2. Add `https://github.com/andreidima11/vantis-vacuum-card` under **Dashboard**.
-3. Return to HACS and follow the installation steps above.
+3. Return to Marketplace and follow the installation steps above.
 
 ### Manual installation
 
@@ -132,6 +132,8 @@ Open **Station** in a vacuum profile and choose **Add dock**. Pick one entity be
 
 The **Robot** and **Station** tabs switch views. Opening the station never sends a return command. The robot appears in its bay when the vacuum reports `docked`. Washing, drying and dust emptying have separate animations. For drying, the activity sensor takes priority over the switch. The countdown uses the reported time and unit.
 
+Select **Station → Diagnostics → Dock error** (`dock_error_entity`) to show station faults on the robot card. Both compact and full views replace the last clean time with the error message until the fault clears. Cleaning progress stays visible. An unavailable sensor does not trigger a warning.
+
 **Controls** shows the connected actions, child lock and emptying mode. **Diagnostics** shows the configured supplies, water tanks, alerts and maintenance times. The resolve button calls the configured Home Assistant button. A hidden station keeps its settings. Each vacuum has its own station.
 
 <details>
@@ -188,6 +190,10 @@ The settings header and the editor show the version of the JavaScript currently 
 
 ## Changelog
 
+### 1.1.6
+
+- Show station faults in place of the last clean time and translate “Water empty” as “Apă insuficientă” in Romanian.
+
 ### 1.1.5
 
 - Match the progress bar and typography to Vantis Dishwasher Card in both views. The compact layout keeps the battery at the upper right and uses the full width below the text for progress.
@@ -220,7 +226,7 @@ The settings header and the editor show the version of the JavaScript currently 
 
 ### 1.0.0
 
-- Publish the first stable release under the MIT license and validate the dashboard plugin with HACS before publishing.
+- Publish the first stable release under the MIT license and validate the dashboard plugin before publishing.
 
 ### 0.7.1
 

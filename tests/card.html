@@ -356,7 +356,7 @@ check(q('.dock-view').classList.contains('fault'),'Show station fault');
 q(dockField('resolve')+' button').click();
 check(calls.at(-1)[1] === 'press' && calls.at(-1)[2].entity_id === 'button.base_resolve_dock_error','Resolve button');
 swipe(-80);
-check(!visible('.view-tabs') && visible('#robot-face') && !visible('.dock-view'),'Isolate station on swipe');
+check(!visible('.view-tabs') && visible('#robot-face') && !visible('.dock-view') && !visible('.dock-alert'),'Isolate station on swipe');
 swipe(80);
 for (const width of [280,360,540]) for (const size of ['small','medium','large']) {
   card.style.width = width+'px';
@@ -376,6 +376,43 @@ for (const width of [280,360,540]) for (const size of ['small','medium','large']
   q('.diagnostics-tab').click();
   check(q('.dock-view').scrollWidth <= q('.dock-view').clientWidth+1,'Station diagnostics overflow');
 }
+const errorSensor = h.states['sensor.base_dock_error'];
+for (const compact of [false,true]) {
+  const profile = {entity:'vacuum.a',show_dock:true,progress_entity:'sensor.a_cleaning_progress',dock_error_entity:'sensor.base_dock_error',compact,language:'ro'};
+  card.style.width = '280px';
+  card.setConfig(profile);
+  const checkAlert = expected => {
+    check(visible('.dock-alert') && !visible('.last-clean'),'Station fault replaces history');
+    check(q('.dock-alert span').textContent === expected,'Station error text '+expected);
+    check(q('ha-card').scrollWidth <= q('ha-card').clientWidth+1,'Station error fits');
+    if (compact) check(q('.mini-open').getAttribute('aria-label').includes(expected),'Accessible station warning');
+  };
+  checkAlert('Eroare stație - Rezervorul de apă murdară este plin');
+  for (const code of ['Water empty','water_empty','WATER-EMPTY','water_emty']) {
+    errorSensor.state = code;
+    report('docked');
+    checkAlert('Eroare stație - Apă insuficientă');
+  }
+  errorSensor.state = '42';
+  report('cleaning');
+  checkAlert('Eroare stație - 42');
+  check(visible('.track'),'Keep live progress during station error');
+  if (compact) check(q('.track').getBoundingClientRect().bottom <= q('.dock-alert').getBoundingClientRect().top,'Warning below progress');
+  errorSensor.state = 'water_empty';
+  report('idle');
+  card.setConfig({...profile,language:'en'});
+  checkAlert('Dock error - Water empty');
+  card.setConfig({...profile,show_dock:false});
+  check(!visible('.dock-alert') && visible('.last-clean'),'Disabled station ignores stale error');
+  card.setConfig(profile);
+  for (const code of ['ok','off','none','normal','no_error','0','unknown','unavailable','']) {
+    errorSensor.state = code;
+    report('docked');
+    check(!visible('.dock-alert') && visible('.last-clean'),'Restore history for '+code);
+  }
+  errorSensor.state = 'dirty_water_box_full';
+}
+errorSensor.state = 'ok';
 const hideDock = ed('.show-dock');
 hideDock.checked = false;
 hideDock.dispatchEvent(new Event('change'));

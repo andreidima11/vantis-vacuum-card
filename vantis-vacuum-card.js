@@ -1,6 +1,6 @@
-/* Vantis Vacuum Card v1.1.5 */
+/* Vantis Vacuum Card v1.1.6 */
 (() => {
-  const VERSION = '1.1.5';
+  const VERSION = '1.1.6';
   const TYPE = 'vantis-vacuum-card';
   const themes = ['vantis', 'classic', 'noctis'];
   const sizes = ['small', 'medium', 'large'];
@@ -87,6 +87,7 @@
     'Configure dock entities in the card editor.':'Adaugă entitățile stației în editorul cardului.',
     Press:'Apasă', Running:'Rulează', Inactive:'Inactiv', Attention:'Verifică', smart:'Inteligent',
     light:'Redus', max_power:'Putere maximă', balanced_mode:'Echilibrat', strong:'Puternic',
+    water_empty:'Apă insuficientă', water_emty:'Apă insuficientă',
     clean_water_box_empty:'Rezervorul de apă curată este gol', dirty_water_box_full:'Rezervorul de apă murdară este plin',
     dust_bag_full:'Sac de praf plin', water_tank_empty:'Rezervor gol', empty:'Gol', full:'Plin',
     Status:'Stare', charging:'Se încarcă', washing_mop:'Spală mopul', drying_mop:'Usucă mopul',
@@ -553,8 +554,11 @@
     .vacuum-nav button[aria-pressed=true]::before {content:''; display:inline-block; margin-right:7px;
       width:6px; height:6px; vertical-align:2px; background:var(--accent); border-radius:50%}
     .last-clean {justify-content:center; flex-wrap:wrap; font-size:12px; color:var(--sub); margin-bottom:var(--gap); gap:5px}
-    .last-clean ha-icon,.map-toggle ha-icon {--mdc-icon-size:16px}
-    .rest .map-toggle:not([hidden]) ~ .last-clean {margin-top:calc(var(--gap) + 10px)}
+    .dock-alert {display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:var(--gap);
+      color:var(--error-color,#ff9595);font-size:13px;font-weight:560;line-height:1.35;min-width:0}
+    .dock-alert span {min-width:0}
+    .dock-alert ha-icon,.last-clean ha-icon,.map-toggle ha-icon {--mdc-icon-size:16px}
+    .rest .map-toggle:not([hidden]) ~ :is(.last-clean,.dock-alert) {margin-top:calc(var(--gap) + 10px)}
     .controls {place-items:center; --diameter:min(var(--main),22cqw); --secondary:min(var(--side),16cqw);
       grid-template-columns:1fr var(--diameter) var(--diameter) 1fr; gap:clamp(4px,2.4cqw,14px)}
     .rest .controls {margin-top:var(--gap); grid-template-columns:1fr var(--diameter) 1fr}
@@ -607,7 +611,7 @@
     /* Equal outer rows center the text as a group, even when only one line remains. */
     .compact #robot-face {display:grid;grid-template-columns:clamp(62px,23cqw,90px) minmax(0,1fr) fit-content(32%);
       --art-height:clamp(64px,22cqw,84px);min-height:var(--art-height);
-      grid-template-rows:1fr auto auto 1fr;column-gap:clamp(7px,3cqw,14px)}
+      grid-template-rows:1fr auto auto auto 1fr;column-gap:clamp(7px,3cqw,14px)}
     .compact .scene,.compact .mini-station {grid-area:1/1/-1/2;align-self:center;height:var(--art-height)}
     ha-card.compact .scene svg {width:118%;height:auto;transform:none}
     .compact .mini-station .dock-stage {height:100%;margin:0}
@@ -616,6 +620,7 @@
     .compact .view-tabs,.compact .stats,.compact .controls,.compact .map-toggle,.compact + nav {display:none}
     .compact #robot-face>header {display:contents}
     .compact #robot-face>header>div {grid-area:2/2;min-width:0}
+    ha-card.compact #robot-face .dock-alert {grid-area:4/2/5/-1;justify-content:start;margin:5px 0 0;font-size:12px}
     .compact .last-clean,.compact .mini-time {grid-area:3/2/4/-1;min-width:0}
     .compact .front:before {content:'';position:absolute;inset:0;pointer-events:none;
       background:radial-gradient(ellipse 42% 140% at 11% 60%,var(--glow),transparent 82%)}
@@ -636,7 +641,7 @@
     }
     .mini-time {display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub);margin-top:5px}
     /* The battery and percentage share the right column; the bar spans both text columns. */
-    .compact #robot-face.with-progress {grid-template-rows:auto 1fr auto}
+    .compact #robot-face.with-progress {grid-template-rows:auto 1fr auto auto}
     .compact #robot-face.with-progress>header>div {grid-area:1/2/3/3;align-self:center}
     .compact .with-progress .battery {grid-row:1;padding-top:0}
     .compact .progress {display:contents}
@@ -785,6 +790,13 @@
     dockReading(key,s) {
       if (!available(s)) return [this.tr('unavailable'),''];
       const raw = s.state.trim(), code = raw.toLowerCase().replace(/[\s-]+/g,'_');
+      if (key === 'dock_error_entity') {
+        if (!code || ['unknown','unavailable'].includes(code)) return [this.tr('unavailable'),''];
+        if (['ok','off','none','normal','no_error','0','false'].includes(code)) return ['OK','good'];
+        if (['on','true'].includes(code)) return [this.tr('Attention'),'warn'];
+        const translated = this.tr(code);
+        return [translated === code ? pretty(raw) : translated,'warn'];
+      }
       const unit = s.attributes.unit_of_measurement || '';
       if (key === 'dock_drying_time_entity' || key === 'dock_strainer_entity') {
         const n = Number(raw);
@@ -830,7 +842,7 @@
       q('.commands-tab').textContent = t('Controls');
       q('.diagnostics-tab').textContent = t('Diagnostics');
       q('.dock-hint').textContent = t('Configure dock entities in the card editor.');
-      let fault = false;
+      let warning = '';
       for (const {key,id,value,name,domain,quick,control} of this._dockRows) {
         const s = states[id], label = this.label(key.slice(0,-7));
         name.textContent = label;
@@ -838,7 +850,7 @@
           const [text,tone] = this.dockReading(key,s);
           value.textContent = text;
           value.className = 'reading '+tone;
-          if (tone === 'warn' && key === 'dock_error_entity') fault = true;
+          if (tone === 'warn' && key === 'dock_error_entity') warning = label+' - '+text;
           continue;
         }
         value.setAttribute('aria-label',label);
@@ -855,10 +867,15 @@
           if (value.disabled && this._trigger === value) this.closeMenu();
         }
       }
+      const fault = !!warning;
+      const alert = q('.dock-alert');
+      alert.hidden = !fault;
+      if (q('.dock-alert span').textContent !== warning) q('.dock-alert span').textContent = warning;
+      if (fault) q('.last-clean').hidden = true;
       view.classList.toggle('fault',fault);
       const presence = occupied ? 'Robot docked' : ['unavailable','unknown'].includes(state) ? 'Docking status unknown' : 'Robot away';
       const activity = {drying:'Mop drying',washing:'Mop washing',emptying:'Dust emptying'}[task];
-      const summary = [t(presence),fault ? t('Dock needs attention') : activity && t(activity)].filter(Boolean).join(' · ');
+      const summary = [t(presence),warning || (activity && t(activity))].filter(Boolean).join(' · ');
       if (q('.dock-summary').textContent !== summary) q('.dock-summary').textContent = summary;
 
       // Move the existing SVG only on transitions. This keeps IDs unique and
@@ -969,6 +986,7 @@
               </div>
             </div>
             <div class="mini-time" hidden><ha-icon icon="mdi:timer-outline"></ha-icon><span></span></div>
+            <div class="dock-alert" role="status" hidden><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span></span></div>
             <div class="last-clean" hidden><ha-icon icon="mdi:history"></ha-icon><span></span></div>
             <div class="controls">
               <button class="settings" aria-controls="panel" aria-expanded="false"><ha-icon icon="mdi:tune-variant"></ha-icon></button>
@@ -1440,7 +1458,7 @@
       q('.shrink').setAttribute('aria-label',this.tr('Collapse card'));
       q('.mini-open').hidden = !mini;
       if (mini) q('.mini-open').setAttribute('aria-label',[vacuumName(h,c),q('.status').textContent,
-        q('.mini-time').hidden ? '' : q('.mini-time span').textContent,
+        q('.dock-alert span').textContent,q('.mini-time').hidden ? '' : q('.mini-time span').textContent,
         q('.battery span').textContent,q('.progress').hidden ? '' : progress+'%',this.tr('Expand card')].filter(Boolean).join(' · '));
       this.updatePending();
     }

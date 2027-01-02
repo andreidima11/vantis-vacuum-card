@@ -56,7 +56,7 @@ jobs:
           file=vantis-vacuum-card.js
           gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" \
             -H "Accept: application/vnd.github.raw+json" > "$file"
-          grep -Fxq '/* Vantis Vacuum Card v1.1.5 */' "$file"
-          gh release create v1.1.5 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Vantis Vacuum Card v1.1.5" \
-            --notes "New progress bar, percentage and typography inspired by Vantis Dishwasher Card. The compact view keeps the battery at the upper right and shows elapsed cleaning time on wider cards. No configuration changes are required."
+          grep -Fxq '/* Vantis Vacuum Card v1.1.6 */' "$file"
+          gh release create v1.1.6 "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vantis Vacuum Card v1.1.6" \
+            --notes "The compact and full robot views now show station errors in place of the last clean time. The timestamp returns when the fault clears. Water empty is translated as Apă insuficientă in Romanian."
